@@ -5,10 +5,11 @@ from unittest.mock import patch
 import GemDrift
 
 
+@patch("GemDrift.ArcadeSound.play", new=lambda self, name: None)
 @patch("builtins.print")
 class MenuTests(unittest.TestCase):
     def test_scores_and_quit_without_starting(self, output):
-        with patch.object(GemDrift, "key", side_effect="s\r\x1bs\r"), \
+        with patch.object(GemDrift, "key", side_effect="s\r\x1bss\r"), \
                 patch.object(GemDrift, "high_scores", return_value=[]) as scores, \
                 patch.object(GemDrift, "fresh") as fresh:
             GemDrift.play()

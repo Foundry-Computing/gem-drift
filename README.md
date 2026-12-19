@@ -35,9 +35,17 @@ Double-click **Play.cmd** or run **python GemDrift.py** in Windows Terminal.
 
 ## Free play
 
-Use **↑ / ↓** or **W / S** and press **Enter** or **Space** to choose **New Game**, **High Scores**, or **Quit**. Press **Esc** to leave the score table.
+Use **↑ / ↓** or **W / S** and press **Enter** or **Space** to choose **New Game**, **High Scores**, **Sound**, or **Quit**. Press **Esc** to leave the score table.
 
 Mid-round snack break? Press **M** to return to the title screen. **Resume** keeps your board and moves intact while the game is open. **New Game** replaces the current round.
+
+## Sound check
+
+Select **SOUND: ON** on the title screen and press **Enter** or **Space** to mute. Select it again to bring back the bleeps. Sound starts on, and the game remembers your choice across launches. Press **M** mid-round to change it, then choose **Resume**.
+
+Listen for the rising notes when a match turns into a cascade and the little victory tune when you make the top ten. The game generates all eight effects from scratch. Keep `arcade_sound.py` beside `GemDrift.py`.
+
+Windows uses its built-in audio support. Linux uses the first available player in this list — `paplay`, `aplay`, `pw-play`, or `ffplay`. WSL can use Windows PowerShell when none are installed. Without a working audio player the game still runs silently.
 
 ## Your first swap
 

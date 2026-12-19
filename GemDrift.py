@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Gem Drift. Run python3 GemDrift.py on Linux or Play.cmd on Windows."""
 import os
+from arcade_sound import ArcadeSound
 import sqlite3
 from pathlib import Path
 from contextlib import closing
@@ -142,7 +143,7 @@ def high_scores(points=None, initials="---"):
                              ORDER BY points DESC, id LIMIT 10""").fetchall()
 
 
-def draw_title(options, choice):
+def draw_title(options, choice, warning):
     # Five rows of pixel lettering fit the same terminal width as the board.
     logo = [
         "███ ███ █   █   ██  ██  ███ ███ ███",
@@ -161,10 +162,13 @@ def draw_title(options, choice):
         else:
             lines.append("            " + label)
     lines += ["", "      ↑ ↓  Move    Enter  Select", "      T  Scores    Q  Quit"]
+    if warning:
+        lines.append("      " + warning)
     print(ESC+"H"+(ESC+"K\n").join(lines)+ESC+"J", end="", flush=True)
 
 
 def play():
+    sound = ArcadeSound()
     board = None
     title, choice = True, 0
     cursor, selected, score, moves = 27, None, 0, 30
@@ -183,7 +187,10 @@ def play():
             rows = high_scores()
             # Never hold the database lock while waiting for the player.
             if points is not None and qualifies(points, rows):
+                sound.play("record")
                 rows = high_scores(points, enter_initials(points))
+            elif points is not None:
+                sound.play("end")
         except (OSError, RuntimeError, sqlite3.Error):
             rows = []
             warning = "Score not saved." if points is not None else "Scores unavailable."
@@ -230,19 +237,24 @@ def play():
 
     while True:
         if title and not viewing:
-            options = ["NEW GAME", "HIGH SCORES", "QUIT"]
+            audio = "SOUND: ON" if sound.enabled else "SOUND: OFF"
+            options = ["NEW GAME", "HIGH SCORES", audio, "QUIT"]
             if board is not None and moves:
                 options.insert(0, "RESUME")
-            draw_title(options, choice)
+            draw_title(options, choice, sound.warning)
         else:
             draw()
         k = key()
         if title and not viewing:
             if k in ("w", "s"):
+                sound.play("menu")
                 choice = (choice + (1 if k == "s" else -1)) % len(options)
                 continue
             if k in (" ", "\r"):
                 action = options[choice]
+                if action == audio:
+                    sound.toggle()
+                    continue
                 if action == "RESUME":
                     title = False
                     continue
@@ -266,6 +278,7 @@ def play():
             title = False
             viewing = False
             board, cursor, selected, score, moves, guide = fresh(), 27, None, 0, 30, ()
+            sound.play('start')
             note = "New game. Make every move count!"
             continue
         if not moves:
@@ -286,6 +299,7 @@ def play():
             if cursor == selected:
                 selected, note = None, "Selection cleared."
             elif selected is None or not adjacent(cursor, selected):
+                sound.play('select')
                 selected, note = cursor, "Pick a neighboring gem."
             else:
                 a, selected = selected, None
@@ -293,6 +307,7 @@ def play():
                 hits = matches(board)
                 if not hits:
                     swap(board, a, cursor)
+                    sound.play('miss')
                     note = "No match. Move refunded."
                     continue
                 moves -= 1
@@ -303,6 +318,7 @@ def play():
                     score += points
                     gained += points
                     note = f"Chain x{chain}   +{points}"
+                    sound.play("match" if chain == 1 else "chain")
                     draw(hits)
                     time.sleep(.24)
                     drop(board, hits)
