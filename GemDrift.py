@@ -142,8 +142,31 @@ def high_scores(points=None, initials="---"):
                              ORDER BY points DESC, id LIMIT 10""").fetchall()
 
 
+def draw_title(options, choice):
+    # Five rows of pixel lettering fit the same terminal width as the board.
+    logo = [
+        "███ ███ █   █   ██  ██  ███ ███ ███",
+        "█   █   ██ ██   █ █ █ █  █  █    █ ",
+        "█ █ ██  █ █ █   █ █ ██   █  ██   █ ",
+        "█ █ █   █   █   █ █ █ █  █  █    █ ",
+        "███ ███ █   █   ██  █ █ ███ █    █ ",
+    ]
+    lines = ["", "       ◆  FOUNDRY COMPUTING  ◆", ""]
+    for color, row in zip((51, 45, 81, 141, 213), logo):
+        lines.append(f"  {ESC}1;38;5;{color}m{row}{RESET}")
+    lines += ["", "      \033[93m★   F R E E   P L A Y   ★" + RESET, ""]
+    for index, label in enumerate(options):
+        if index == choice:
+            lines.append(f"        {ESC}30;103m  ▶ {label:<13} ◆  {RESET}")
+        else:
+            lines.append("            " + label)
+    lines += ["", "      ↑ ↓  Move    Enter  Select", "      T  Scores    Q  Quit"]
+    print(ESC+"H"+(ESC+"K\n").join(lines)+ESC+"J", end="", flush=True)
+
+
 def play():
-    board = fresh()
+    board = None
+    title, choice = True, 0
     cursor, selected, score, moves = 27, None, 0, 30
     guide = ()
     note = "Line up 3 or more across or down."
@@ -168,13 +191,16 @@ def play():
     def draw(flash=()):
         if viewing:
             lines = ["", "   \033[1;96mG E M   D R I F T   /   TOP 10" + RESET,
-                     f"   Final score {score}" if not moves else f"   Current score {score}",
+                     "" if title else f"   {'Current' if moves else 'Final'} score {score}",
                      "", "    #  Tag   Points   Local date & time"]
             for rank, (points, played, tag) in enumerate(rows, 1):
                 lines.append(f"   {rank:2}  {tag}  {points:7,}   {played[:16]}")
             if not rows:
                 lines.append("   " + (warning or "Finish a round to claim first!"))
-            lines += ["", "   T / Esc   Back to board", "   R Restart     Q Quit"]
+            if title:
+                lines += ["", "   T / Esc   Back to title", "   Q Quit"]
+            else:
+                lines += ["", "   T / Esc   Back to board", "   R Restart   M Menu   Q Quit"]
             print(ESC+"H"+(ESC+"K\n").join(lines)+ESC+"J", end="", flush=True)
             return
         lines = ["", "   \033[1;96mG E M   D R I F T" + RESET,
@@ -199,23 +225,45 @@ def play():
             lines.append(line)
         lines += ["", "   " + note, "", "   Arrows / WASD   Move",
                   "   Space / Enter   Select or swap", "   Esc   Cancel    H   Hint",
-                  "   R     Restart   Q   Quit", "   T     Top 10"]
+                  "   R     Restart   Q   Quit", "   T     Top 10    M   Menu"]
         print(ESC+"H"+(ESC+"K\n").join(lines)+ESC+"J", end="", flush=True)
 
     while True:
-        draw()
+        if title and not viewing:
+            options = ["NEW GAME", "HIGH SCORES", "QUIT"]
+            if board is not None and moves:
+                options.insert(0, "RESUME")
+            draw_title(options, choice)
+        else:
+            draw()
         k = key()
+        if title and not viewing:
+            if k in ("w", "s"):
+                choice = (choice + (1 if k == "s" else -1)) % len(options)
+                continue
+            if k in (" ", "\r"):
+                action = options[choice]
+                if action == "RESUME":
+                    title = False
+                    continue
+                k = {"NEW GAME": "r", "HIGH SCORES": "t", "QUIT": "q"}[action]
+            elif k not in ("t", "q"):
+                continue
         if k == "q":
             return
+        if k == "m" and not title:
+            title, viewing, choice = True, False, 0
+            continue
         if k == "t" or (viewing and k == "\x1b"):
             if viewing:
                 viewing = False
             else:
                 show_scores()
             continue
-        if viewing and k != "r":
+        if viewing and (title or k != "r"):
             continue
         if k == "r":
+            title = False
             viewing = False
             board, cursor, selected, score, moves, guide = fresh(), 27, None, 0, 30, ()
             note = "New game. Make every move count!"

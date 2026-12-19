@@ -33,6 +33,12 @@ Already unzipped it? Open a terminal in the extracted folder and run just the la
 
 Double-click **Play.cmd** or run **python GemDrift.py** in Windows Terminal.
 
+## Free play
+
+Use **↑ / ↓** or **W / S** and press **Enter** or **Space** to choose **New Game**, **High Scores**, or **Quit**. Press **Esc** to leave the score table.
+
+Mid-round snack break? Press **M** to return to the title screen. **Resume** keeps your board and moves intact while the game is open. **New Game** replaces the current round.
+
 ## Your first swap
 
 Move the blue cursor to a gem and press **Space**. Move one square up, down, left, or right and press **Space** again. If nothing matches, the gems snap back and you keep your move.
@@ -44,6 +50,7 @@ Move the blue cursor to a gem and press **Space**. Move one square up, down, lef
 | Esc | Cancel selection |
 | T | Toggle the top ten |
 | H | Show a possible swap for free |
+| M | Return to the title screen |
 | R | Restart immediately |
 | Q | Quit |
 
