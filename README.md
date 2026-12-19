@@ -61,6 +61,10 @@ Our WSL test run scored **1,740**. Think you can beat a script that always takes
 
 Press **T** to see your local top ten. Press **T** or **Esc** to return to the board. Your selection stays put.
 
-Finish all 30 moves and the leaderboard opens automatically. The ten highest scores survive restarts, with the earliest round winning a tie. Quitting or restarting a round early earns you nothing but a fresh start.
+Finish all 30 moves. If you crack the top ten, it's time to put your initials on the board!
+
+Type **three letters** and press **Enter** to save. **Backspace** fixes a typo. **Esc** saves anonymously as `---`. Older scores keep their points and dates and show `---` too.
+
+The leaderboard opens after each round. Earlier scores win ties, so you have to beat tenth place to bump someone off a full board. Quitting or restarting early skips scoring.
 
 Scores and local timestamps live in `~/.gem-drift/scores.db` under your home folder. Windows and WSL keep separate tables. Scores stay on your computer.

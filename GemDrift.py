@@ -69,7 +69,7 @@ def drop(board, hits):
         board[col::N] = random.choices(range(len(GEMS)), k=N-len(kept)) + kept
 
 
-def key():
+def key(typing=False):
     if os.name != "nt":
         import select
         fd = sys.stdin.fileno()
@@ -84,30 +84,61 @@ def key():
         if k == "\x1b" and select.select([fd], [], [], .06)[0]:
             prefix = read_byte()
             if prefix in ("[", "O") and select.select([fd], [], [], .06)[0]:
-                return {"A":"w", "B":"s", "C":"d", "D":"a"}.get(read_byte(), "")
+                arrow = read_byte()
+                return "" if typing else {"A":"w", "B":"s", "C":"d", "D":"a"}.get(arrow, "")
         return "\r" if k == "\n" else k.lower()
 
     import msvcrt
     k = msvcrt.getwch()
     if k in ("\x00", "\xe0"):
-        return dict(zip("HPKM", "wsad")).get(msvcrt.getwch(), "")
+        arrow = msvcrt.getwch()
+        return "" if typing else dict(zip("HPKM", "wsad")).get(arrow, "")
     return k.lower()
 
 
-def high_scores(points=None):
+def enter_initials(points):
+    letters = ""
+    while True:
+        slots = "   ".join(letters.ljust(3, "_"))
+        lines = ["", "   \033[1;93m★  NEW HIGH SCORE  ★" + RESET,
+                 f"   Final score {points}", "", "   ENTER YOUR INITIALS",
+                 "", f"       \033[1;96m{slots}{RESET}", "",
+                 "   A-Z   Type three letters",
+                 "   Backspace   Erase", "   Enter   Save    Esc   Skip"]
+        print(ESC+"H"+(ESC+"K\n").join(lines)+ESC+"J", end="", flush=True)
+        k = key(typing=True)
+        if k == "\x1b":
+            return "---"
+        if k == "\r" and len(letters) == 3:
+            return letters
+        if k in ("\x08", "\x7f"):
+            letters = letters[:-1]
+        elif "a" <= k <= "z" and len(letters) < 3:
+            letters += k.upper()
+
+
+def qualifies(points, rows):
+    return len(rows) < 10 or points > rows[-1][0]
+
+
+def high_scores(points=None, initials="---"):
     """Record finished rounds only. Earlier games win ties."""
     folder = Path.home() / ".gem-drift"
     folder.mkdir(exist_ok=True)
     with closing(sqlite3.connect(str(folder / "scores.db"), timeout=1)) as db, db:
+        # Serialize the schema check with upgrades from the original score table.
+        db.execute("BEGIN IMMEDIATE")
         db.execute("""CREATE TABLE IF NOT EXISTS scores (
             id INTEGER PRIMARY KEY, points INTEGER NOT NULL,
             played TEXT DEFAULT (datetime('now','localtime')))""")
+        if "initials" not in {col[1] for col in db.execute("PRAGMA table_info(scores)")}:
+            db.execute("ALTER TABLE scores ADD COLUMN initials TEXT NOT NULL DEFAULT '---'")
         if points is not None:
-            db.execute("INSERT INTO scores(points) VALUES (?)", (points,))
+            db.execute("INSERT INTO scores(points, initials) VALUES (?, ?)", (points, initials))
             # Insert and trim together so simultaneous games share one ranking.
             db.execute("""DELETE FROM scores WHERE id NOT IN (
                 SELECT id FROM scores ORDER BY points DESC, id LIMIT 10)""")
-        return db.execute("""SELECT points, played FROM scores
+        return db.execute("""SELECT points, played, initials FROM scores
                              ORDER BY points DESC, id LIMIT 10""").fetchall()
 
 
@@ -126,7 +157,10 @@ def play():
         viewing = True
         warning = ""
         try:
-            rows = high_scores(points)
+            rows = high_scores()
+            # Never hold the database lock while waiting for the player.
+            if points is not None and qualifies(points, rows):
+                rows = high_scores(points, enter_initials(points))
         except (OSError, RuntimeError, sqlite3.Error):
             rows = []
             warning = "Score not saved." if points is not None else "Scores unavailable."
@@ -135,9 +169,9 @@ def play():
         if viewing:
             lines = ["", "   \033[1;96mG E M   D R I F T   /   TOP 10" + RESET,
                      f"   Final score {score}" if not moves else f"   Current score {score}",
-                     "", "    #    Points   Local date & time"]
-            for rank, (points, played) in enumerate(rows, 1):
-                lines.append(f"   {rank:2}   {points:7,}   {played[:16]}")
+                     "", "    #  Tag   Points   Local date & time"]
+            for rank, (points, played, tag) in enumerate(rows, 1):
+                lines.append(f"   {rank:2}  {tag}  {points:7,}   {played[:16]}")
             if not rows:
                 lines.append("   " + (warning or "Finish a round to claim first!"))
             lines += ["", "   T / Esc   Back to board", "   R Restart     Q Quit"]
