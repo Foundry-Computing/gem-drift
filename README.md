@@ -42,6 +42,7 @@ Move the blue cursor to a gem and press **Space**. Move one square up, down, lef
 | Arrows or WASD | Move the cursor |
 | Space or Enter | Select a gem or finish a swap |
 | Esc | Cancel selection |
+| T | Toggle the top ten |
 | H | Show a possible swap for free |
 | R | Restart immediately |
 | Q | Quit |
@@ -55,3 +56,11 @@ Three gems, then four more on the drop? That’s **30 + 80 = 110 points** for on
 Our WSL test run scored **1,740**. Think you can beat a script that always takes the first hint?
 
 *Made by Foundry Computing.*
+
+## Can you knock yourself off the podium?
+
+Press **T** to see your local top ten. Press **T** or **Esc** to return to the board. Your selection stays put.
+
+Finish all 30 moves and the leaderboard opens automatically. The ten highest scores survive restarts, with the earliest round winning a tie. Quitting or restarting a round early earns you nothing but a fresh start.
+
+Scores and local timestamps live in `~/.gem-drift/scores.db` under your home folder. Windows and WSL keep separate tables. Scores stay on your computer.

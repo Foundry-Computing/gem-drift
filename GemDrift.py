@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Gem Drift. Run python3 GemDrift.py on Linux or Play.cmd on Windows."""
 import os
+import sqlite3
+from pathlib import Path
+from contextlib import closing
 from contextlib import contextmanager
 import random
 import sys
@@ -91,13 +94,55 @@ def key():
     return k.lower()
 
 
+def high_scores(points=None):
+    """Record finished rounds only. Earlier games win ties."""
+    folder = Path.home() / ".gem-drift"
+    folder.mkdir(exist_ok=True)
+    with closing(sqlite3.connect(str(folder / "scores.db"), timeout=1)) as db, db:
+        db.execute("""CREATE TABLE IF NOT EXISTS scores (
+            id INTEGER PRIMARY KEY, points INTEGER NOT NULL,
+            played TEXT DEFAULT (datetime('now','localtime')))""")
+        if points is not None:
+            db.execute("INSERT INTO scores(points) VALUES (?)", (points,))
+            # Insert and trim together so simultaneous games share one ranking.
+            db.execute("""DELETE FROM scores WHERE id NOT IN (
+                SELECT id FROM scores ORDER BY points DESC, id LIMIT 10)""")
+        return db.execute("""SELECT points, played FROM scores
+                             ORDER BY points DESC, id LIMIT 10""").fetchall()
+
+
 def play():
     board = fresh()
     cursor, selected, score, moves = 27, None, 0, 30
     guide = ()
     note = "Line up 3 or more across or down."
 
+    viewing = False
+    rows = []
+    warning = ""
+
+    def show_scores(points=None):
+        nonlocal viewing, rows, warning
+        viewing = True
+        warning = ""
+        try:
+            rows = high_scores(points)
+        except (OSError, RuntimeError, sqlite3.Error):
+            rows = []
+            warning = "Score not saved." if points is not None else "Scores unavailable."
+
     def draw(flash=()):
+        if viewing:
+            lines = ["", "   \033[1;96mG E M   D R I F T   /   TOP 10" + RESET,
+                     f"   Final score {score}" if not moves else f"   Current score {score}",
+                     "", "    #    Points   Local date & time"]
+            for rank, (points, played) in enumerate(rows, 1):
+                lines.append(f"   {rank:2}   {points:7,}   {played[:16]}")
+            if not rows:
+                lines.append("   " + (warning or "Finish a round to claim first!"))
+            lines += ["", "   T / Esc   Back to board", "   R Restart     Q Quit"]
+            print(ESC+"H"+(ESC+"K\n").join(lines)+ESC+"J", end="", flush=True)
+            return
         lines = ["", "   \033[1;96mG E M   D R I F T" + RESET,
                  f"   Score {score:06}       Moves {moves:02}", ""]
         for row in range(N):
@@ -120,7 +165,7 @@ def play():
             lines.append(line)
         lines += ["", "   " + note, "", "   Arrows / WASD   Move",
                   "   Space / Enter   Select or swap", "   Esc   Cancel    H   Hint",
-                  "   R     Restart   Q   Quit"]
+                  "   R     Restart   Q   Quit", "   T     Top 10"]
         print(ESC+"H"+(ESC+"K\n").join(lines)+ESC+"J", end="", flush=True)
 
     while True:
@@ -128,7 +173,16 @@ def play():
         k = key()
         if k == "q":
             return
+        if k == "t" or (viewing and k == "\x1b"):
+            if viewing:
+                viewing = False
+            else:
+                show_scores()
+            continue
+        if viewing and k != "r":
+            continue
         if k == "r":
+            viewing = False
             board, cursor, selected, score, moves, guide = fresh(), 27, None, 0, 30, ()
             note = "New game. Make every move count!"
             continue
@@ -173,6 +227,7 @@ def play():
                     hits = matches(board)
                 note = f"+{gained} points   Chain x{chain}"
                 if not moves:
+                    show_scores(score)
                     note = f"Final score {score}   R to replay"
                 elif not hint(board):
                     board = fresh()
