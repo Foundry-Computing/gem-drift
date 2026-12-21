@@ -1,27 +1,59 @@
-# 💎 Gem Drift
+<!-- foundry-brand:start -->
+![Foundry Computing — Gem Drift. 30 moves. No timer. Facet the pixel duck wears a diamond visor.](docs/branding/project-banner.png)
 
-[Play Gem Drift in your browser on itch.io](https://foundryworks.itch.io/gem-drift) · [Read the Gem Drift story on Foundry Log](https://foundrylog.blogspot.com/2026/12/gem-drift-little-arcade-game-that.html)
+A project by [Foundry Computing](https://github.com/Foundry-Computing) · **IT solutions. Built to last.**
+
+Meet **Facet**, the arcade duck who insists the diamond on that visor counts toward a match.
+<!-- foundry-brand:end -->
+
+# Gem Drift
+
+**[▶ Play on itch.io](https://foundryworks.itch.io/gem-drift)** · [Play inside the Foundry Log story](https://foundrylog.blogspot.com/2026/12/gem-drift-little-arcade-game-that.html) · [Terminal setup](#play-in-a-terminal)
 
 You opened a terminal to get some work done. Unfortunately, there are now 64 gems in it.
 
-Swap neighbors, line up three or more matching gems across or down, and see how much trouble gravity can cause in **30 moves**. No timer. Take all afternoon. We won’t tell.
+Swap neighboring gems to line up three or more across or down. You get **30 moves** and all the time you want. Miss a match? The gems snap back and you keep the move.
 
-<img src="game.png" width="650" alt="Gem Drift opening board with 30 moves left. The third row ends in a heart, a diamond and two more hearts.">
+<a href="https://foundryworks.itch.io/gem-drift"><img src="docs/screenshots/title.png" width="49%" alt="Play Gem Drift on itch.io. Browser title screen with New Game selected."></a>
+<img src="docs/screenshots/board.png" width="49%" alt="Browser board at 440 points with 18 moves left. In column five, a cyan diamond separates the top purple square from two below.">
 
-**Spot the move** — Can you make three hearts in the third row with one swap?
+## Can you spot the next move?
+
+Look at the board above. One swap makes a vertical line of three purple squares. Can you find it before you hit **Hint**?
 
 <details>
-<summary>Give me a hint</summary>
+<summary>Show the hint and the final score from this round</summary>
 
-On the third row, slide the heart in column five one space to the right. The last three hearts line up. Now look at the diamond you just moved. You made a vertical triple, too!
+In the fifth column, swap the top purple square with the cyan diamond below it. That puts three squares together in rows two through four.
+
+<img src="docs/screenshots/hint.png" width="49%" alt="Dashed outlines mark the two gems to swap at the top of column five.">
+<img src="docs/screenshots/score.png" width="49%" alt="The browser high score table shows GEM in first place with 1,200 points.">
+
+The script took the first hint every turn and earned **1,200** in this browser round. In our original WSL test it scored **1,740**. Try beating that without hints.
 
 </details>
 
 ## Play in your browser
 
-[Launch Gem Drift on itch.io](https://foundryworks.itch.io/gem-drift) and select **New Game**. Click or tap two neighboring gems, or use the arrow keys and Space. Use **Menu** to pause. Browser scores and sound settings are local to that browser and separate from your terminal scores. Blocking storage can limit them to the current session.
+On itch.io, click **Run game**, then **New Game**. Tap or click a gem and then a neighbor. For offline play, open [web/index.html](web/index.html) from a local copy. The game runs entirely in that file.
 
-For offline browser play, open [web/index.html](web/index.html) from a local copy. The same file runs on itch.io without a build step or external assets.
+| Action | Keyboard | Browser |
+| --- | --- | --- |
+| Pick a gem and swap | Arrows or WASD, then Space or Enter | Tap two neighbors |
+| Cancel a selection | Esc | Tap the selected gem again |
+| Get a free hint | H | Hint |
+| Check scores | T | Top 10 |
+| Pause or change sound | M | Menu |
+
+Choose **Resume** to keep your board while the game is open. **New Game** replaces the current round.
+
+## Let gravity do the work
+
+Each gem earns 10 points. If falling gems make a second match, that wave pays double. The third pays triple, and so on until the board settles. Clear three gems, then four on the drop, and you earn **30 + 80 = 110 points** in one move.
+
+Finish in the top ten and enter three letters for the leaderboard. **Backspace** fixes a typo. **Enter** saves. **Esc** or the browser’s **Skip** button records an anonymous score. Earlier scores win ties.
+
+Browser scores and sound settings stay in that browser. If storage is blocked, they may last only for the session. The terminal edition keeps scores and timestamps in `~/.gem-drift/scores.db`. Windows and WSL have separate tables.
 
 ## Play in a terminal
 
@@ -41,11 +73,20 @@ Already unzipped it? Open a terminal in the extracted folder and run just the la
 
 Double-click **Play.cmd** or run **python GemDrift.py** in Windows Terminal.
 
-## Free play
+On the title screen, use **↑ / ↓** or **W / S** and press **Enter** or **Space** to choose an option. During a terminal round, **R** restarts immediately and **Q** quits. Restarting or quitting early skips scoring.
 
-Use **↑ / ↓** or **W / S** and press **Enter** or **Space** to choose **New Game**, **High Scores**, **Sound**, or **Quit**. Press **Esc** to leave the score table.
+### Bonus puzzle from the terminal
 
-Mid-round snack break? Press **M** to return to the title screen. **Resume** keeps your board and moves intact while the game is open. **New Game** replaces the current round.
+<img src="game.png" width="650" alt="Gem Drift opening board with 30 moves left. The third row ends in a heart, a diamond and two more hearts.">
+
+**Spot the move** — Can you make three hearts in the third row with one swap?
+
+<details>
+<summary>Give me a hint</summary>
+
+On the third row, slide the heart in column five one space to the right. The last three hearts line up. Now look at the diamond you just moved. You made a vertical triple, too!
+
+</details>
 
 ## Sound check
 
@@ -54,40 +95,3 @@ Select **SOUND: ON** on the title screen and press **Enter** or **Space** to mut
 Listen for the rising notes when a match turns into a cascade and the little victory tune when you make the top ten. The game generates all eight effects from scratch. Keep `arcade_sound.py` beside `GemDrift.py`.
 
 Windows uses its built-in audio support. Linux uses the first available player in this list — `paplay`, `aplay`, `pw-play`, or `ffplay`. WSL can use Windows PowerShell when none are installed. Without a working audio player the game still runs silently.
-
-## Your first swap
-
-Move the blue cursor to a gem and press **Space**. Move one square up, down, left, or right and press **Space** again. If nothing matches, the gems snap back and you keep your move.
-
-| Keys | Action |
-| --- | --- |
-| Arrows or WASD | Move the cursor |
-| Space or Enter | Select a gem or finish a swap |
-| Esc | Cancel selection |
-| T | Toggle the top ten |
-| H | Show a possible swap for free |
-| M | Return to the title screen |
-| R | Restart immediately |
-| Q | Quit |
-
-## Let gravity do the work
-
-Each gem clears for 10 points. If falling gems make another match, that wave pays double. The next pays triple, and so on until the board settles.
-
-Three gems, then four more on the drop? That’s **30 + 80 = 110 points** for one move.
-
-Our WSL test run scored **1,740**. Think you can beat a script that always takes the first hint?
-
-*Made by Foundry Computing.*
-
-## Can you knock yourself off the podium?
-
-Press **T** to see your local top ten. Press **T** or **Esc** to return to the board. Your selection stays put.
-
-Finish all 30 moves. If you crack the top ten, it's time to put your initials on the board!
-
-Type **three letters** and press **Enter** to save. **Backspace** fixes a typo. **Esc** saves anonymously as `---`. Older scores keep their points and dates and show `---` too.
-
-The leaderboard opens after each round. Earlier scores win ties, so you have to beat tenth place to bump someone off a full board. Quitting or restarting early skips scoring.
-
-Scores and local timestamps live in `~/.gem-drift/scores.db` under your home folder. Windows and WSL keep separate tables. Scores stay on your computer.
