@@ -42,6 +42,18 @@ class MenuTests(unittest.TestCase):
         self.assertTrue(any("twenty-seven" in frame for frame in frames))
         self.assertEqual(frames[2], frames[-1])
 
+    def test_hint_dialogue_cycles_without_spending_moves(self, output):
+        lines = GemDrift.HINT_LINES
+        self.assertEqual(len(lines), len(set(lines)))
+        with patch.object(GemDrift, "key", side_effect="\r"+"h"*(len(lines)+1)+"\x1bq"):
+            GemDrift.play()
+        frames = [call.args[0] for call in output.call_args_list]
+        for frame, line in zip(frames[2:-1], lines + lines[:1]):
+            self.assertIn("Facet: " + line, frame)
+            self.assertIn("Swap the [ ] and ( ) gems.", frame)
+            self.assertIn("Moves 30", frame)
+        self.assertNotIn("Facet: ", frames[-1])
+
     def test_resume_preserves_board(self, output):
         with patch.object(GemDrift, "key", side_effect="\rdm q"):
             GemDrift.play()

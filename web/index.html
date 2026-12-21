@@ -16,7 +16,9 @@ nav{display:grid;gap:.5em;width:75%;margin:1.4em auto}nav button{letter-spacing:
 #grid .chosen{box-shadow:inset 0 0 0 3px #ffdf62;background:#594535}
 #grid .hint{outline:2px dashed white;outline-offset:-4px}
 #grid .hit{background:white;transform:scale(.76);transition:.16s}
-#note{min-height:1.4em;margin-bottom:.4em;font-size:.9em}table{margin:1em auto;width:100%;border-spacing:0 .25em}td{background:#172544;padding:.28em}input{width:6em;letter-spacing:.4em;text-transform:uppercase;text-align:center;font-size:1.5em}#strip{display:flex;justify-content:center;margin:1em auto;width:85%}#strip svg{width:14%}
+#note{min-height:2.5em;margin-bottom:.3em;font-size:min(.88em,3.8vw);line-height:1.25;display:grid;align-content:center}
+#note b{display:block;color:#ffdf62}
+@media(max-height:540px){#note{width:min(96vw,32em);position:relative;left:50%;transform:translateX(-50%)}}table{margin:1em auto;width:100%;border-spacing:0 .25em}td{background:#172544;padding:.28em}input{width:6em;letter-spacing:.4em;text-transform:uppercase;text-align:center;font-size:1.5em}#strip{display:flex;justify-content:center;margin:1em auto;width:85%}#strip svg{width:14%}
 @media(max-height:510px) and (orientation:landscape){
 main{width:min(92vw,64dvh)}main:has(nav),main:has(h2){width:min(94vw,500px)}
 h1{margin:.12em 0}nav{margin:.5em auto;gap:.25em}#strip{max-width:40dvh;margin:.35em auto}
@@ -66,7 +68,7 @@ header>span{flex:1}
 }
 @keyframes cheer{30%{transform:translateY(-12%) rotate(-12deg)}70%{transform:rotate(9deg)}}
 @keyframes twinkle{50%{transform:translateY(-30%) scale(1.35)}}
-@media(max-height:540px){main:has(#grid){width:min(94vw,64dvh)}}
+@media(max-height:540px){main:has(#grid){width:min(94vw,62dvh)}}
 </style>
 <main id="app"></main>
 <script>
@@ -115,6 +117,22 @@ function matches(){
   }
   return hits;
 }
+// Automatic board checks must never spend a line of dialogue.
+const hintLines = [
+  "And you're the operator?",
+  "I see we've outsourced thinking.",
+  "The duck has to explain it?",
+  "My visor works. Yours?",
+  "That one's on the house.",
+  "I'll invoice you in diamonds.",
+  "Did you nap through training?",
+  "Three claws. Still no thumbs.",
+  "Even the bot found that one.",
+  "I'll put you down as observing.",
+  "I escaped a lab for this?",
+  "Try looking at the shiny ones."
+];
+let reply=-1;
 function hint(){
   for(let i=0;i<64;i++)for(const j of [i+1,i+8]){
     if(j>=64||!adjacent(i,j)||board[i]===board[j])continue;
@@ -305,7 +323,14 @@ function action(k){
   if(k==='resume')game();
   if(k==='scores')ranking(false);
   if(k==='skip')record('---');
-  if(k==='hint'){selected=-1;guide=hint();cursor=guide[0];draw('Swap the two outlined gems.')}
+  if(k==='hint'){
+    selected=-1;guide=hint();cursor=guide[0];
+    reply=(reply+1)%hintLines.length;
+    draw('Swap the two outlined gems.');
+    const aside=document.createElement('b');
+    aside.textContent='Facet: '+hintLines[reply];
+    document.querySelector('#note').prepend(aside);
+  }
 }
 app.onsubmit=e=>{e.preventDefault();if(screen==='initials')record(app.querySelector('input').value.toUpperCase())};
 app.onclick=e=>{

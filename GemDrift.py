@@ -41,6 +41,22 @@ def swap(board, a, b):
     board[a], board[b] = board[b], board[a]
 
 
+# Only player requests advance the dialogue. Board checks call hint() silently.
+HINT_LINES = (
+    "And you're the operator?",
+    "I see we've outsourced thinking.",
+    "The duck has to explain it?",
+    "My visor works. Yours?",
+    "That one's on the house.",
+    "I'll invoice you in diamonds.",
+    "Did you nap through training?",
+    "Three claws. Still no thumbs.",
+    "Even the bot found that one.",
+    "I'll put you down as observing.",
+    "I escaped a lab for this?",
+    "Try looking at the shiny ones.",
+)
+
 def hint(board):
     # The board is stable here. Each trial must be undone before returning.
     for i in range(N*N):
@@ -354,6 +370,7 @@ def play():
     chain = 0
     cursor, selected, score, moves = 27, None, 0, 30
     guide = ()
+    reply = -1
     note = "Line up 3 or more across or down."
 
     viewing = False
@@ -423,7 +440,8 @@ def play():
                     tile = " " + symbol + " "
                 line += f"\033[48;5;{bg};38;5;{COLORS[g]}m{tile} " + RESET
             lines.append(line + ("    " + card[row] if wide else ""))
-        lines += ["", "   " + note, "", "   Arrows / WASD   Move",
+        aside = f" {ESC}93mFacet: {HINT_LINES[reply]}{RESET}" if guide else ""
+        lines += [aside, "   " + note, "", "   Arrows / WASD   Move",
                   "   Space / Enter   Select or swap", "   Esc   Cancel    H   Hint",
                   "   R     Restart   Q   Quit", "   T     Top 10    M   Menu"]
         print(ESC+"H"+(ESC+"K\n").join(lines)+ESC+"J", end="", flush=True)
@@ -491,6 +509,7 @@ def play():
             continue
         if k == "h":
             selected = None
+            reply = (reply + 1) % len(HINT_LINES)
             guide = hint(board)
             cursor = guide[0]
             note = "Swap the [ ] and ( ) gems."
