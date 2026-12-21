@@ -69,6 +69,8 @@ header>span{flex:1}
 @keyframes cheer{30%{transform:translateY(-12%) rotate(-12deg)}70%{transform:rotate(9deg)}}
 @keyframes twinkle{50%{transform:translateY(-30%) scale(1.35)}}
 @media(max-height:540px){main:has(#grid){width:min(94vw,62dvh)}}
+form b[role=status],main>b[role=status]{display:block;margin:.5em 0;color:#64edff}
+@media(max-height:420px){main:has(.award) h1{font-size:7dvh}form p{margin:.35em 0}}
 </style>
 <main id="app"></main>
 <script>
@@ -133,6 +135,44 @@ const hintLines = [
   "Try looking at the shiny ones."
 ];
 let reply=-1;
+// Each occasion has its own rotation. Redraws never advance the dialogue.
+function rotation(lines){
+  let i=Date.now()%lines.length;
+  return ()=>lines[i++%lines.length];
+}
+const comboLine=rotation([
+  "You meant to do that, right?",
+  "Fine. Gravity had some help.",
+  "Show-off. Do it again.",
+  "You made physics look clever.",
+  "I'd clap. Claws. You get it.",
+  "The bot just asked for a hint.",
+  "Okay, who trained you?",
+  "I blinked. Do that again."
+]);
+const bestLine=rotation([
+  "I owe you an apology. Almost.",
+  "New record. Act surprised.",
+  "Fine. You can wear the crown.",
+  "My visor must be glitching.",
+  "Best yet. I'll deny I said it.",
+  "Great. Now I have to practice.",
+  "I checked twice. You did it.",
+  "I take back one complaint."
+]);
+const topLine=rotation([
+  "Top ten. I'll alert the lab.",
+  "You made the list. Somehow.",
+  "Good. My training paid off.",
+  "Look at you, nearly famous."
+]);
+
+function say(target,line){
+  const aside=document.createElement('b');
+  aside.textContent='Facet: '+line;
+  aside.setAttribute('role','status');
+  target.prepend(aside);
+}
 function hint(){
   for(let i=0;i<64;i++)for(const j of [i+1,i+8]){
     if(j>=64||!adjacent(i,j)||board[i]===board[j])continue;
@@ -298,17 +338,24 @@ async function pick(i){
     drop(hits);hits=matches();
   }
   busy=false;
-  if(!moves){playing=false;finish();return}
+  const compliment=chain>=3?comboLine():'';
+  if(!moves){playing=false;finish(compliment);return}
   if(!hint().length){fresh();draw('No swaps left. Board refreshed.',undefined,chain)}else draw('+'+total+' points · Chain ×'+chain,undefined,chain);
+  if(compliment)say(app.querySelector('#note'),compliment);
 }
-function finish(){
-  if(scores.length===10&&score<=scores[9].score){tone(784,659,523,392);ranking(true);return}
+function finish(compliment=''){
+  if(scores.length===10&&score<=scores[9].score){tone(784,659,523,392);ranking(true);
+    if(compliment)say(app,compliment);
+    return;
+  }
   screen='initials';tone(523,659,784,1047,784,1319);
   app.innerHTML='<b>★ NEW HIGH SCORE ★</b><h1>'+score+'</h1><form><label>ENTER THREE INITIALS<br><br><input aria-label="Initials" maxlength="3" autocomplete="off" placeholder="AAA" pattern="[A-Za-z]{3}" required></label><p><button>Save</button> <button type="button" data-action="skip">Skip</button></p></form>';
   // Ties can qualify for the table but never dethrone the earlier leader.
   const best=!scores.length||score>scores[0].score;
   app.querySelector('b').textContent=best?'★ NEW PERSONAL BEST ★':'★ TOP TEN ★';
   app.insertAdjacentHTML('afterbegin','<div class="pal award '+(best?'best':'combo')+'">'+(best?'<span class="crown">♛</span>':'')+facet+'</div>');
+  // A record takes priority when the final move also made a combo.
+  say(app.querySelector('form'),best?bestLine():compliment||topLine());
   app.querySelector('input').focus();
 }
 function record(tag){
@@ -327,9 +374,7 @@ function action(k){
     selected=-1;guide=hint();cursor=guide[0];
     reply=(reply+1)%hintLines.length;
     draw('Swap the two outlined gems.');
-    const aside=document.createElement('b');
-    aside.textContent='Facet: '+hintLines[reply];
-    document.querySelector('#note').prepend(aside);
+    say(app.querySelector('#note'),hintLines[reply]);
   }
 }
 app.onsubmit=e=>{e.preventDefault();if(screen==='initials')record(app.querySelector('input').value.toUpperCase())};

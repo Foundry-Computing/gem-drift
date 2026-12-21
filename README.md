@@ -35,7 +35,7 @@ The script took the first hint every turn and earned **1,480** in this browser r
 
 Press **H** or tap **Hint** for a free suggested swap and a performance review from Facet. He has twelve comments and no HR department.
 
-Facet lights up on the third wave of a cascade. Finish above your previous best to see him wear the crown when you enter your initials. A tie keeps the crown off. The terminal edition uses a compact sprite and the browser honors reduced motion settings.
+Facet lights up on the third wave of a cascade. When the gems settle, he pays you a reluctant compliment. He saves his best material for a new personal record. Finish above your previous best to see him wear the crown when you enter your initials. A tie keeps the crown off. The terminal edition uses a compact sprite and the browser honors reduced motion settings.
 
 ## Play in your browser
 

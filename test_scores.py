@@ -33,6 +33,19 @@ class ScoreTests(unittest.TestCase):
             self.assertTrue(GemDrift.qualifies(101, rows))
 
     @patch("builtins.print")
+    def test_praise_stays_put_while_typing(self, output):
+        for best, combo, expected in [(True, "combo", "record"),
+                                      (False, "combo", "combo"),
+                                      (False, "", "top ten")]:
+            output.reset_mock()
+            with patch.object(GemDrift, "BEST_LINES", iter(["record"])), \
+                    patch.object(GemDrift, "TOP_LINES", iter(["top ten"])), \
+                    patch.object(GemDrift, "key", side_effect="ace\r"):
+                self.assertEqual(GemDrift.enter_initials(500, best, combo), "ACE")
+            for frame in output.call_args_list:
+                self.assertIn("Facet: " + expected, frame.args[0])
+
+    @patch("builtins.print")
     def test_initials(self, output):
         with patch.object(GemDrift, "key", side_effect="q1\rrx\x08t\r"):
             self.assertEqual(GemDrift.enter_initials(500), "QRT")

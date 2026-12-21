@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Gem Drift. Run python3 GemDrift.py on Linux or Play.cmd on Windows."""
 import os
+from itertools import cycle
 import shutil
 import textwrap
 from arcade_sound import ArcadeSound
@@ -125,7 +126,43 @@ def key(typing=False, timeout=None):
     return k.lower()
 
 
-def enter_initials(points, best=False):
+# Advance once per event, never on a redraw or an initials keystroke.
+# Vary the opening line without consuming the board's random numbers.
+def rotation(lines):
+    start = time.time_ns() % len(lines)
+    return cycle(lines[start:] + lines[:start])
+
+
+COMBO_LINES = rotation((
+    "You meant to do that, right?",
+    "Fine. Gravity had some help.",
+    "Show-off. Do it again.",
+    "You made physics look clever.",
+    "I'd clap. Claws. You get it.",
+    "The bot just asked for a hint.",
+    "Okay, who trained you?",
+    "I blinked. Do that again.",
+))
+BEST_LINES = rotation((
+    "I owe you an apology. Almost.",
+    "New record. Act surprised.",
+    "Fine. You can wear the crown.",
+    "My visor must be glitching.",
+    "Best yet. I'll deny I said it.",
+    "Great. Now I have to practice.",
+    "I checked twice. You did it.",
+    "I take back one complaint.",
+))
+TOP_LINES = rotation((
+    "Top ten. I'll alert the lab.",
+    "You made the list. Somehow.",
+    "Good. My training paid off.",
+    "Look at you, nearly famous.",
+))
+
+
+def enter_initials(points, best=False, combo=""):
+    praise = next(BEST_LINES) if best else combo or next(TOP_LINES)
     letters = ""
     while True:
         slots = "   ".join(letters.ljust(3, "_"))
@@ -133,7 +170,7 @@ def enter_initials(points, best=False):
         lines = ["         \033[93m★  ♛  ★" + RESET if best else "",
                  *("        " + row for row in facet_rows(cheer=True)),
                  "   \033[1;93m★  " + title + "  ★" + RESET,
-                 f"   Final score {points}", "", "   ENTER YOUR INITIALS",
+                 f"   Final score {points}", f" {ESC}93mFacet: {praise}{RESET}", "   ENTER YOUR INITIALS",
                  "", f"       \033[1;96m{slots}{RESET}", "",
                  "   A-Z   Type three letters",
                  "   Backspace   Erase", "   Enter   Save    Esc   Skip"]
@@ -370,6 +407,7 @@ def play():
     chain = 0
     cursor, selected, score, moves = 27, None, 0, 30
     guide = ()
+    combo = ""
     reply = -1
     note = "Line up 3 or more across or down."
 
@@ -387,7 +425,7 @@ def play():
             if points is not None and qualifies(points, rows):
                 sound.play("record")
                 best = not rows or points > rows[0][0]
-                rows = high_scores(points, enter_initials(points, best))
+                rows = high_scores(points, enter_initials(points, best, combo))
             elif points is not None:
                 sound.play("end")
         except (OSError, RuntimeError, sqlite3.Error):
@@ -403,6 +441,8 @@ def play():
                 lines.append(f"   {rank:2}  {tag}  {points:7,}   {played[:16]}")
             if not rows:
                 lines.append("   " + (warning or "Finish a round to claim first!"))
+            if not moves and combo and not title:
+                lines.append(f" {ESC}93mFacet: {combo}{RESET}")
             if title:
                 lines += ["", "   T / Esc   Back to title", "   Q Quit"]
             else:
@@ -440,7 +480,8 @@ def play():
                     tile = " " + symbol + " "
                 line += f"\033[48;5;{bg};38;5;{COLORS[g]}m{tile} " + RESET
             lines.append(line + ("    " + card[row] if wide else ""))
-        aside = f" {ESC}93mFacet: {HINT_LINES[reply]}{RESET}" if guide else ""
+        line = HINT_LINES[reply] if guide else combo
+        aside = f" {ESC}93mFacet: {line}{RESET}" if line else ""
         lines += [aside, "   " + note, "", "   Arrows / WASD   Move",
                   "   Space / Enter   Select or swap", "   Esc   Cancel    H   Hint",
                   "   R     Restart   Q   Quit", "   T     Top 10    M   Menu"]
@@ -499,6 +540,7 @@ def play():
             continue
         if k == "r":
             chain = 0
+            combo = ""
             title = False
             viewing = False
             board, cursor, selected, score, moves, guide = fresh(), 27, None, 0, 30, ()
@@ -507,6 +549,8 @@ def play():
             continue
         if not moves:
             continue
+        if k in ("h", " ", "\r", "\x1b"):
+            combo = ""
         if k == "h":
             selected = None
             reply = (reply + 1) % len(HINT_LINES)
@@ -549,6 +593,8 @@ def play():
                     time.sleep(.24)
                     drop(board, hits)
                     hits = matches(board)
+                if chain >= 3:
+                    combo = next(COMBO_LINES)
                 note = f"+{gained} points   Chain x{chain}"
                 if not moves:
                     show_scores(score)
