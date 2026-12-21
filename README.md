@@ -3,7 +3,7 @@
 
 A project by [Foundry Computing](https://github.com/Foundry-Computing) · **IT solutions. Built to last.**
 
-Meet **Facet**, the arcade duck who insists the diamond on his helmet counts toward a match.
+Meet **Facet**, the arcade duck who insists the diamond on his helmet counts toward a match. [Read his official backstory](#the-facet-files).
 <!-- foundry-brand:end -->
 
 # Gem Drift
@@ -95,3 +95,95 @@ Select **SOUND: ON** on the title screen and press **Enter** or **Space** to mut
 Listen for the rising notes when a match turns into a cascade and the little victory tune when you make the top ten. The game generates all eight effects from scratch. Keep `arcade_sound.py` beside `GemDrift.py`.
 
 Windows uses its built-in audio support. Linux uses the first available player in this list — `paplay`, `aplay`, `pw-play`, or `ffplay`. WSL can use Windows PowerShell when none are installed. Without a working audio player the game still runs silently.
+
+## The Facet Files
+
+### Project QUACK
+
+*Foundry Research Division • Classified • 1994*
+
+Before there was Gem Drift, there was an experiment.
+
+Deep beneath an abandoned electronics manufacturing facility, a small team of Foundry engineers discovered a strange crystalline material capable of storing extraordinary amounts of energy.
+
+They called it **Drift Crystal**.
+
+When three identical crystals came into contact, they released their stored energy. Sometimes that reaction triggered another. And another.
+
+The engineers called these events *cascades*.
+
+Unfortunately, nobody could predict them.
+
+### The accidental volunteer
+
+On a particularly uneventful Tuesday afternoon, a junior engineer placed a small yellow rubber duck inside the experimental containment chamber while debugging the crystal alignment software.
+
+His name was Facet.
+
+The engineer went to get coffee.
+
+He forgot about the duck.
+
+At precisely 3:17 PM, the laboratory experienced the largest recorded cascade in its history.
+
+When the smoke cleared, the computers were destroyed, the containment chamber was missing a door, and the rubber duck was staring angrily at the engineering team.
+
+He was alive.
+
+And he was exceptionally good at matching gemstones.
+
+### Project QUACK equipment
+
+**Quantum Utility for Advanced Crystal Kinetics**
+
+Determined to understand what had happened, Foundry’s researchers developed a specialized containment and crystal manipulation system for Facet.
+
+- **Neural Interface Helmet** — Processes crystal patterns faster than conventional computers.
+- **Crimson Optical Visor** — Protects his eyes from cascade radiation and identifies matching gemstones.
+- **Cyan Focus Crystal** — Channels the energy that originally brought him to life.
+- **Triple Extraction Claws** — Designed to extract unstable crystals from the containment grid.
+- **Energy Regulation Harness** — Prevents excessive cascade energy from overloading his tiny rubber body.
+- **Pink Heart** — An original factory marking. Facet refuses to have it removed.
+
+As for the hair, nobody knows where that came from.
+
+The research team has stopped asking.
+
+### The escape
+
+After six months of testing, Facet discovered that the laboratory’s security system was powered by three identical red crystals.
+
+This was a significant design oversight.
+
+He escaped eleven seconds later.
+
+### The Gem Drift Protocol
+
+Today, Facet operates independently, traveling between unstable crystal fields and preventing catastrophic chain reactions.
+
+His equipment can sustain exactly **30 crystal manipulations** before requiring a recharge.
+
+That’s where you come in.
+
+You’re his remote operator. You identify matches, coordinate extractions and help him stabilize the crystal field.
+
+Every successful cascade generates energy. Every high score earns his respect.
+
+And every time you ask for a hint, he quietly questions your qualifications.
+
+### Classified personnel record
+
+- **Name** — Facet
+- **Designation** — Q-01
+- **Species** — Rubber duck, technically
+- **Height** — 3.5 inches
+- **Weight** — Classified
+- **Temperament** — Irritable but loyal
+- **Favorite gemstone** — Diamond
+- **Known weaknesses** — Magnets, bubble baths and low battery warnings
+- **Current status** — At large
+- **Threat level** — Considerable for his size
+
+> “They gave me three claws and thirty moves. That's twenty-seven more moves than I need.”
+>
+> — Facet
