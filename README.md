@@ -1,9 +1,9 @@
 <!-- foundry-brand:start -->
-![Foundry Computing — Gem Drift. 30 moves. No timer. Facet the pixel duck wears a diamond visor.](docs/branding/project-banner.png)
+![Foundry Computing — Gem Drift. 30 moves. No timer. Facet the pixel duck wears a steel helmet with a red visor and cyan diamond.](docs/branding/project-banner.png)
 
 A project by [Foundry Computing](https://github.com/Foundry-Computing) · **IT solutions. Built to last.**
 
-Meet **Facet**, the arcade duck who insists the diamond on that visor counts toward a match.
+Meet **Facet**, the arcade duck who insists the diamond on his helmet counts toward a match.
 <!-- foundry-brand:end -->
 
 # Gem Drift
