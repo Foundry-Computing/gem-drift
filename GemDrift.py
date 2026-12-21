@@ -143,6 +143,30 @@ def high_scores(points=None, initials="---"):
                              ORDER BY points DESC, id LIMIT 10""").fetchall()
 
 
+def facet_rows():
+    # A half block carries two sprite pixels without needing a special font.
+    colors = dict(y=226, v=129, c=51, o=208, h=197, a=214, k=16)
+    pixels = [
+        '   yyyy      ', '  yyyyyy     ',
+        ' vvccvvvv    ', ' vvccvvvv    ',
+        '  yyykyy     ', ' oooyyyy   y ',
+        'ooooyyyyyyyy ', '    yyyyyyyy ',
+        '   yyyyhyhyy ', '   yyyyhhhyy ',
+        '    yyyyhyy  ', '     aaaaa   ',
+    ]
+    for top, bottom in zip(pixels[::2], pixels[1::2]):
+        line = ''
+        for a, b in zip(top, bottom):
+            if a == b == ' ':
+                line += RESET + ' '
+            elif a == ' ':
+                line += f'{RESET}{ESC}38;5;{colors[b]}m▄'
+            else:
+                bg = '49' if b == ' ' else f'48;5;{colors[b]}'
+                line += f'{ESC}38;5;{colors[a]};{bg}m▀'
+        yield line + RESET
+
+
 def draw_title(options, choice, warning):
     # Five rows of pixel lettering fit the same terminal width as the board.
     logo = [
@@ -152,16 +176,18 @@ def draw_title(options, choice, warning):
         "█ █ █   █   █   █ █ █ █  █  █    █ ",
         "███ ███ █   █   ██  █ █ ███ █    █ ",
     ]
-    lines = ["", "       ◆  FOUNDRY COMPUTING  ◆", ""]
+    lines = ["       ◆  FOUNDRY COMPUTING  ◆", ""]
     for color, row in zip((51, 45, 81, 141, 213), logo):
         lines.append(f"  {ESC}1;38;5;{color}m{row}{RESET}")
     lines += ["", "      \033[93m★   F R E E   P L A Y   ★" + RESET, ""]
-    for index, label in enumerate(options):
+    for index, row in enumerate(facet_rows()):
+        label = options[index] if index < len(options) else ''
         if index == choice:
-            lines.append(f"        {ESC}30;103m  ▶ {label:<13} ◆  {RESET}")
+            label = f"{ESC}30;103m ▶ {label:<13} ◆ {RESET}"
         else:
-            lines.append("            " + label)
-    lines += ["", "      ↑ ↓  Move    Enter  Select", "      T  Scores    Q  Quit"]
+            label = f"   {label:<16}"
+        lines.append(f"  {label}  {row}")
+    lines += ["                         FACET", "      ↑ ↓  Move    Enter  Select", "      T  Scores    Q  Quit"]
     if warning:
         lines.append("      " + warning)
     print(ESC+"H"+(ESC+"K\n").join(lines)+ESC+"J", end="", flush=True)

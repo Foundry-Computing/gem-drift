@@ -22,6 +22,7 @@ main{width:min(92vw,64dvh)}main:has(nav),main:has(h2){width:min(94vw,500px)}
 h1{margin:.12em 0}nav{margin:.5em auto;gap:.25em}#strip{max-width:40dvh;margin:.35em auto}
 td{padding:0}table{margin:.3em auto}
 }
+#strip{align-items:center;gap:1.5%;margin:.45em auto}#strip svg{width:10%}#strip svg.facet{width:27%;max-height:16dvh}
 </style>
 <main id="app"></main>
 <script>
@@ -30,6 +31,36 @@ const app=document.querySelector('#app'), colors=['#53ecff','#ffac38','#52ef98',
 const shapes=['M16 1L29 16 16 31 3 16Z','M16 2A14 14 0 1 1 15.99 2Z','M16 2L31 29H1Z','M3 3H29V29H3Z','M16 1L21 11 32 12 24 20 26 31 16 25 6 31 8 20 0 12 11 11Z','M16 30L3 17C-5 6 8 -3 16 7C24 -3 37 6 29 17Z'];
 const names=['diamond','circle','triangle','square','star','heart'];
 const gems=shapes.map((d,i)=>'<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="'+colors[i]+'" d="'+d+'"/><path fill="#fff6" d="M13 10l5 -2 -3 6 -5 1z"/></svg>');
+// Keep the visor, jewel and wing heart in the standalone offline build.
+const facetRows = [
+'       #######',
+'     ##yyyyyyy##',
+'    #yyyyyyyyyyy#',
+'   #yyyyyyyyyyyyy#',
+'  ######cc#########',
+' #vvvvcwwccvvvvvvv#',
+' #v##ccccccc#####vv#',
+' #v###ccccc######vp#',
+' #vvvvvcccvvvvvvvpp#',
+'  ######c##########',
+'   #yyyyyyy##yyyy#',
+'  #ooooyyyy##yyyy#',
+' #ooooooyyyyyyyyy#      ##',
+'#ooooooooyyyyyyy#      #y#',
+'#rrrrrrrrr#yyyyy#######yy#',
+' #########yyyyyyyyyyyyyyy#',
+'      #yyyyyyyyyyyyyyyyyy#',
+'     #yyyyyyyaaaahhahhyy#',
+'    #yyyyyyyaaaahhhhhhyya#',
+'    #yyyyyyyaaaahhhhhhyya#',
+'    #yyyyyyyyaaaahhhhyya#',
+'     #yyyyyyyyaaayhhyya#',
+'      #ayyyyyyyyyyyyya#',
+'       ##aaaaaaaaaaa##',
+'         ###########'
+];
+const ink={'#':'#050714',y:'#ffed29',a:'#ffb916',v:'#ae54ff',p:'#6722cc',c:'#32edff',w:'#fff',o:'#ff902b',r:'#f0550b',h:'#ff407a'};
+const facet='<svg class="facet" role="img" aria-label="Facet the arcade duck" viewBox="0 0 26 25" shape-rendering="crispEdges">'+facetRows.map((row,y)=>[...row].map((key,x)=>key===' '?'':'<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+ink[key]+'"/>').join('')).join('')+'</svg>';
 let screen='menu',playing=false,board=[],score=0,moves=30,cursor=27,selected=-1,guide=[],busy=false,index=0,actions=[],audio,stored=true;
 function load(k,fallback){
   try{return JSON.parse(localStorage.getItem('gemdrift.'+k))??fallback}catch{stored=false;return fallback}
@@ -91,7 +122,7 @@ function menu(at=0){
   screen='menu';index=at;
   actions=[['NEW GAME',start],['HIGH SCORES',()=>ranking(false)],['SOUND: '+(sound?'ON':'OFF'),()=>{sound=!sound;save('sound',sound);tone(523,784);menu(index)}],['HOW TO PLAY',help]];
   if(playing)actions.unshift(['RESUME',()=>game()]);
-  app.innerHTML='<small>◆ FOUNDRY COMPUTING ◆</small><h1>GEM DRIFT</h1><div id="strip">'+gems.join('')+'</div><b>★  FREE PLAY  ★</b><nav>'+actions.map(([label],i)=>'<button data-option="'+i+'" class="'+(i===index?'active':'')+'">'+label+'</button>').join('')+'</nav><small>30 MOVES · NO TIMER</small>';
+  app.innerHTML='<small>◆ FOUNDRY COMPUTING ◆</small><h1>GEM DRIFT</h1><div id="strip">'+gems.slice(0,3).join('')+facet+gems.slice(3).join('')+'</div><b>★  FACET’S ARCADE  ★</b><nav>'+actions.map(([label],i)=>'<button data-option="'+i+'" class="'+(i===index?'active':'')+'">'+label+'</button>').join('')+'</nav><small>30 MOVES · NO TIMER</small>';
 }
 function help(){
   screen='help';app.innerHTML='<h2>HOW TO PLAY</h2><p>Tap a gem, then a neighbor to swap. Match three or more across or down. A miss costs nothing.</p><p>Each gem earns 10 points. The next wave pays double, then triple, and so on.</p><p>Use arrows or WASD and Space or Enter. H gives a hint. M opens the menu.</p><button data-action="menu">BACK</button>';
