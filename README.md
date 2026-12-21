@@ -1,5 +1,7 @@
 # 💎 Gem Drift
 
+[Read the Gem Drift story on Foundry Log](https://foundrylog.blogspot.com/2026/12/gem-drift-little-arcade-game-that.html)
+
 You opened a terminal to get some work done. Unfortunately, there are now 64 gems in it.
 
 Swap neighbors, line up three or more matching gems across or down, and see how much trouble gravity can cause in **30 moves**. No timer. Take all afternoon. We won’t tell.
