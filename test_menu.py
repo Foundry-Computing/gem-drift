@@ -18,6 +18,13 @@ class MenuTests(unittest.TestCase):
         self.assertTrue(all(len(frame) == 7 for frame in frames))
         self.assertNotEqual(frames[0], list(GemDrift.facet_rows(0, True)))
 
+    def test_combo_lights_visor_and_blades(self, output):
+        normal = "".join(GemDrift.facet_rows())
+        cheer = "".join(GemDrift.facet_rows(cheer=True))
+        self.assertIn("38;5;196", normal)
+        self.assertNotIn("38;5;45;", normal)
+        self.assertIn("38;5;45;", cheer)
+
     def test_scores_and_quit_without_starting(self, output):
         with patch.object(GemDrift, "key", side_effect="s\r\x1bsss\r"), \
                 patch.object(GemDrift, "high_scores", return_value=[]) as scores, \

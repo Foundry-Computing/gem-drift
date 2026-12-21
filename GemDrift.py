@@ -9,6 +9,7 @@ from pathlib import Path
 from contextlib import closing
 from contextlib import contextmanager
 import random
+import shutil
 import sys
 import time
 
@@ -108,11 +109,14 @@ def key(typing=False, timeout=None):
     return k.lower()
 
 
-def enter_initials(points):
+def enter_initials(points, best=False):
     letters = ""
     while True:
         slots = "   ".join(letters.ljust(3, "_"))
-        lines = ["", "   \033[1;93m★  NEW HIGH SCORE  ★" + RESET,
+        title = "NEW PERSONAL BEST" if best else "TOP TEN"
+        lines = ["         \033[93m★  ♛  ★" + RESET if best else "",
+                 *("        " + row for row in facet_rows(cheer=True)),
+                 "   \033[1;93m★  " + title + "  ★" + RESET,
                  f"   Final score {points}", "", "   ENTER YOUR INITIALS",
                  "", f"       \033[1;96m{slots}{RESET}", "",
                  "   A-Z   Type three letters",
@@ -161,19 +165,32 @@ def facet_pose(seconds):
     return height, blink
 
 
-def facet_rows(offset=0, blink=False):
+def facet_rows(offset=0, blink=False, cheer=False):
     # A half block carries two sprite pixels without needing a special font.
-    colors = dict(y=226, v=129, c=51, o=208, h=197, a=214, k=16)
+    # The visor dims for a blink. Combo mode lights the blades and visor.
+    colors = dict(y=226, c=51, o=208, h=197, a=214, k=17, s=249,
+                  w=231, r=196, b=60, t=45 if cheer else 252)
     pixels = [
-        '   yyyy      ', '  yyyyyy     ',
-        ' vvccvvvv    ', ' vvccvvvv    ',
-        '  yyykyy     ', ' oooyyyy   y ',
-        'ooooyyyyyyyy ', '    yyyyyyyy ',
-        '   yyyyhyhyy ', '   yyyyhhhyy ',
-        '    yyyyhyy  ', '     aaaaa   ',
+        '  k  sss k   ',
+        '  ksswsbkk   ',
+        '  sscsssbbbs ',
+        ' srrrrrsrk b ',
+        ' orrrrsssbkb ',
+        ' oooyyybb b y',
+        '   yysyyyysyy',
+        '  ssryyhhybyy',
+        ' tttssyyyysya',
+        'tttsbbsrsbba ',
+        'tt  ayyyyya  ',
+        '     aaaaa   ',
     ]
-    if blink:
-        pixels[4] = '  yykkky     '
+    if cheer:
+        pixels[3] = ' scrwwwsrc b '
+        pixels[4] = ' orrwwsssbkb '
+        pixels[5] = ' oooyyybb byy'
+    elif blink:
+        pixels[3] = ' skkkkksrk b '
+        pixels[4] = ' okrrksssbkb '
     # A fixed frame protects the menu and name from moving with the duck.
     pixels = [' ' * 13] * offset + pixels + [' ' * 13] * (2 - offset)
     for top, bottom in zip(pixels[::2], pixels[1::2]):
@@ -334,6 +351,7 @@ def play():
     board = None
     title, choice = True, 0
     animation_start = time.monotonic()
+    chain = 0
     cursor, selected, score, moves = 27, None, 0, 30
     guide = ()
     note = "Line up 3 or more across or down."
@@ -351,7 +369,8 @@ def play():
             # Never hold the database lock while waiting for the player.
             if points is not None and qualifies(points, rows):
                 sound.play("record")
-                rows = high_scores(points, enter_initials(points))
+                best = not rows or points > rows[0][0]
+                rows = high_scores(points, enter_initials(points, best))
             elif points is not None:
                 sound.play("end")
         except (OSError, RuntimeError, sqlite3.Error):
@@ -375,6 +394,17 @@ def play():
             return
         lines = ["", "   \033[1;96mG E M   D R I F T" + RESET,
                  f"   Score {score:06}       Moves {moves:02}", ""]
+        # Keep the board aligned even in a narrow terminal. In compact mode
+        # the mini sprite shares the three lines previously used for the title.
+        wide = shutil.get_terminal_size().columns >= 54
+        cheer = chain >= 3
+        if wide:
+            card = list(facet_rows(offset=0 if cheer else 2, cheer=cheer))
+            card.append(("  ★ x%d! ★" % chain) if cheer else "    FACET")
+        else:
+            lines[0:2] = ["   GEM DRIFT    \033[37m◢\033[96m◆\033[37m◣\033[91m━" + RESET,
+                          "             \033[33m◀\033[91m▀▀\033[93m▄\033[95m♥" + RESET +
+                          ("  ★ x%d!" % chain if cheer else "  FACET")]
         for row in range(N):
             line = "   "
             for i in range(row*N, row*N+N):
@@ -392,7 +422,7 @@ def play():
                 else:
                     tile = " " + symbol + " "
                 line += f"\033[48;5;{bg};38;5;{COLORS[g]}m{tile} " + RESET
-            lines.append(line)
+            lines.append(line + ("    " + card[row] if wide else ""))
         lines += ["", "   " + note, "", "   Arrows / WASD   Move",
                   "   Space / Enter   Select or swap", "   Esc   Cancel    H   Hint",
                   "   R     Restart   Q   Quit", "   T     Top 10    M   Menu"]
@@ -450,6 +480,7 @@ def play():
         if viewing and (title or k != "r"):
             continue
         if k == "r":
+            chain = 0
             title = False
             viewing = False
             board, cursor, selected, score, moves, guide = fresh(), 27, None, 0, 30, ()
@@ -478,6 +509,7 @@ def play():
                 selected, note = cursor, "Pick a neighboring gem."
             else:
                 a, selected = selected, None
+                chain = 0
                 swap(board, a, cursor)
                 hits = matches(board)
                 if not hits:

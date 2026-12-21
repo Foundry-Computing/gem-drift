@@ -15,23 +15,25 @@ You opened a terminal to get some work done. Unfortunately, there are now 64 gem
 Swap neighboring gems to line up three or more across or down. You get **30 moves** and all the time you want. Miss a match? The gems snap back and you keep the move.
 
 <a href="https://foundryworks.itch.io/gem-drift"><img src="docs/screenshots/title.png" width="49%" alt="Play Gem Drift on itch.io. Browser title screen with New Game selected."></a>
-<img src="docs/screenshots/board.png" width="49%" alt="Browser board at 440 points with 18 moves left. In column five, a cyan diamond separates the top purple square from two below.">
+<img src="docs/screenshots/board.png" width="49%" alt="Browser board at 700 points with 18 moves left. Facet celebrates a four-wave cascade above the board.">
 
 ## Can you spot the next move?
 
-Look at the board above. One swap makes a vertical line of three purple squares. Can you find it before you hit **Hint**?
+Look at the board above. One swap makes a horizontal line of three cyan diamonds. Can you find it before you hit **Hint**?
 
 <details>
 <summary>Show the hint and the final score from this round</summary>
 
-In the fifth column, swap the top purple square with the cyan diamond below it. That puts three squares together in rows two through four.
+In the fifth column, swap the top cyan diamond with the orange circle below it. That lines up three diamonds in the second row.
 
 <img src="docs/screenshots/hint.png" width="49%" alt="Dashed outlines mark the two gems to swap at the top of column five.">
-<img src="docs/screenshots/score.png" width="49%" alt="The browser high score table shows GEM in first place with 1,200 points.">
+<img src="docs/screenshots/score.png" width="49%" alt="The browser high score table shows GEM in first place with 1,480 points.">
 
-The script took the first hint every turn and earned **1,200** in this browser round. In our original WSL test it scored **1,740**. Try beating that without hints.
+The script took the first hint every turn and earned **1,480** in this browser round. In our original WSL test it scored **1,740**. Try beating that without hints.
 
 </details>
+
+Facet lights up on the third wave of a cascade. Finish above your previous best to see him wear the crown when you enter your initials. A tie keeps the crown off. The terminal edition uses a compact sprite and the browser honors reduced motion settings.
 
 ## Play in your browser
 
