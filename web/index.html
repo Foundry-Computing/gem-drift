@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gem Drift</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080c1b;color:#e3edff;font:bold clamp(12px,2.4vmin,17px) Consolas,monospace;text-align:center;min-height:100dvh;display:grid;place-items:center;background-image:radial-gradient(ellipse at center,#19244b,transparent 72%),radial-gradient(#363961 1px,transparent 1px);background-size:auto,24px 24px}
+main{width:min(96vw,73dvh,530px);padding:1vmin 0}h1{font-size:min(13vw,10dvh);letter-spacing:.03em;margin:.3em 0;color:#64edff;background:linear-gradient(#61ffff 15%,#8295ff 47%,#cc8aff 50%,#ff84d9);background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 4px #432471);font-weight:1000}
+small{letter-spacing:.17em;color:#aabced}p{line-height:1.5}b{color:#ffdf62}button,input{font:inherit;color:inherit;border:1px solid #465684;background:#141f3e;border-radius:5px;padding:.6em;cursor:pointer;touch-action:manipulation}
+button:hover,button:focus-visible,.active{background:#ffdf62;color:#11162a;outline:none}
+nav{display:grid;gap:.5em;width:75%;margin:1.4em auto}nav button{letter-spacing:.09em}header,footer{display:flex;justify-content:space-between;align-items:center;gap:.4em}footer button{flex:1;padding:.5em .1em}
+#grid{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;background:#080c19;padding:5px;border:1px solid #596794;border-radius:8px;box-shadow:0 0 28px #50aaff20;margin:.65em 0;touch-action:manipulation}
+#grid button{padding:0;aspect-ratio:1;border:0;background:#1b2847;display:grid;place-items:center}
+#grid button.alt{background:#15203b}svg{width:68%;height:68%;filter:drop-shadow(0 3px 0 #0006)}
+#grid .cursor,#grid button:hover{box-shadow:inset 0 0 0 2px #7ae9ff}
+#grid .chosen{box-shadow:inset 0 0 0 3px #ffdf62;background:#594535}
+#grid .hint{outline:2px dashed white;outline-offset:-4px}
+#grid .hit{background:white;transform:scale(.76);transition:.16s}
+#note{min-height:1.4em;margin-bottom:.4em;font-size:.9em}table{margin:1em auto;width:100%;border-spacing:0 .25em}td{background:#172544;padding:.28em}input{width:6em;letter-spacing:.4em;text-transform:uppercase;text-align:center;font-size:1.5em}#strip{display:flex;justify-content:center;margin:1em auto;width:85%}#strip svg{width:14%}
+@media(max-height:510px) and (orientation:landscape){
+main{width:min(92vw,64dvh)}main:has(nav),main:has(h2){width:min(94vw,500px)}
+h1{margin:.12em 0}nav{margin:.5em auto;gap:.25em}#strip{max-width:40dvh;margin:.35em auto}
+td{padding:0}table{margin:.3em auto}
+}
+</style>
+<main id="app"></main>
+<script>
+'use strict';
+const app=document.querySelector('#app'), colors=['#53ecff','#ffac38','#52ef98','#bb90ff','#ffdf51','#ff5282'];
+const shapes=['M16 1L29 16 16 31 3 16Z','M16 2A14 14 0 1 1 15.99 2Z','M16 2L31 29H1Z','M3 3H29V29H3Z','M16 1L21 11 32 12 24 20 26 31 16 25 6 31 8 20 0 12 11 11Z','M16 30L3 17C-5 6 8 -3 16 7C24 -3 37 6 29 17Z'];
+const names=['diamond','circle','triangle','square','star','heart'];
+const gems=shapes.map((d,i)=>'<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="'+colors[i]+'" d="'+d+'"/><path fill="#fff6" d="M13 10l5 -2 -3 6 -5 1z"/></svg>');
+let screen='menu',playing=false,board=[],score=0,moves=30,cursor=27,selected=-1,guide=[],busy=false,index=0,actions=[],audio,stored=true;
+function load(k,fallback){
+  try{return JSON.parse(localStorage.getItem('gemdrift.'+k))??fallback}catch{stored=false;return fallback}
+}
+function save(k,v){
+  try{localStorage.setItem('gemdrift.'+k,JSON.stringify(v))}catch{stored=false}
+}
+let sound=load('sound',true),scores=load('scores',[]);
+if(!Array.isArray(scores))scores=[];
+scores=scores.filter(x=>x&&Number.isSafeInteger(x.score)&&/^(?:[A-Z]{3}|---)$/.test(String(x.tag))).slice(0,10);
+function tone(...notes){
+  if(!sound||!window.AudioContext)return;
+  try{
+    audio??=new AudioContext();audio.resume();
+    notes.forEach((hz,i)=>{
+      const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.069;
+      o.type='square';o.frequency.value=hz;g.gain.setValueAtTime(.035,t);g.gain.exponentialRampToValueAtTime(.0001,t+.09);
+      o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.1);
+    });
+  }catch{} // A blocked audio device must never interrupt a turn.
+}
+const randomGem=()=>Math.floor(Math.random()*6);
+function adjacent(a,b){return Math.abs(a%8-b%8)+Math.abs((a>>3)-(b>>3))===1}
+function swap(a,b){[board[a],board[b]]=[board[b],board[a]]}
+function matches(){
+  const hits=new Set();
+  for(let i=0;i<64;i++)for(const d of [1,8]){
+    if((d===1?i%8:i>>3)>5)continue;
+    if(board[i]===board[i+d]&&board[i]===board[i+2*d])hits.add(i).add(i+d).add(i+2*d);
+  }
+  return hits;
+}
+function hint(){
+  for(let i=0;i<64;i++)for(const j of [i+1,i+8]){
+    if(j>=64||!adjacent(i,j)||board[i]===board[j])continue;
+    swap(i,j);const ok=matches().size;swap(i,j);if(ok)return [i,j];
+  }
+  return [];
+}
+function fresh(){
+  do{
+    board=[];
+    for(let i=0;i<64;i++){
+      let v;
+      do{v=randomGem()}while((i%8>=2&&v===board[i-1]&&v===board[i-2])||(i>=16&&v===board[i-8]&&v===board[i-16]));
+      board.push(v);
+    }
+  }while(!hint().length);
+}
+function drop(hits){
+  // Compact each column from below, then fill only its vacant cells.
+  for(let x=0;x<8;x++){
+    let dest=x+56;
+    for(let i=dest;i>=0;i-=8)if(!hits.has(i)){board[dest]=board[i];dest-=8}
+    for(;dest>=0;dest-=8)board[dest]=randomGem();
+  }
+}
+function menu(at=0){
+  screen='menu';index=at;
+  actions=[['NEW GAME',start],['HIGH SCORES',()=>ranking(false)],['SOUND: '+(sound?'ON':'OFF'),()=>{sound=!sound;save('sound',sound);tone(523,784);menu(index)}],['HOW TO PLAY',help]];
+  if(playing)actions.unshift(['RESUME',()=>game()]);
+  app.innerHTML='<small>◆ FOUNDRY COMPUTING ◆</small><h1>GEM DRIFT</h1><div id="strip">'+gems.join('')+'</div><b>★  FREE PLAY  ★</b><nav>'+actions.map(([label],i)=>'<button data-option="'+i+'" class="'+(i===index?'active':'')+'">'+label+'</button>').join('')+'</nav><small>30 MOVES · NO TIMER</small>';
+}
+function help(){
+  screen='help';app.innerHTML='<h2>HOW TO PLAY</h2><p>Tap a gem, then a neighbor to swap. Match three or more across or down. A miss costs nothing.</p><p>Each gem earns 10 points. The next wave pays double, then triple, and so on.</p><p>Use arrows or WASD and Space or Enter. H gives a hint. M opens the menu.</p><button data-action="menu">BACK</button>';
+}
+function start(){
+  fresh();playing=true;score=0;moves=30;cursor=27;selected=-1;guide=[];tone(392,523,659,1047);game();
+}
+function game(){
+  screen='game';app.innerHTML='<header><b>GEM DRIFT</b><span id="points"></span><span id="moves"></span></header><div id="grid"></div><div id="note" aria-live="polite"></div><footer><button data-action="hint">Hint</button><button data-action="scores">Top 10</button><button data-action="menu">Menu</button></footer>';
+  draw('Pick a gem and then a neighbor.');
+}
+function draw(message,hits=new Set()){
+  document.querySelector('#points').textContent='Score '+score;
+  document.querySelector('#moves').textContent=moves+' moves';
+  if(message!==undefined)document.querySelector('#note').textContent=message;
+  document.querySelector('#grid').innerHTML=board.map((v,i)=>'<button tabindex="-1" aria-label="'+names[v]+' '+(1+(i>>3))+','+(1+i%8)+'" data-cell="'+i+'" class="'+[(i+(i>>3))%2?'alt':'',i===cursor?'cursor':'',i===selected?'chosen':'',guide.includes(i)?'hint':'',hits.has(i)?'hit':''].join(' ')+'">'+gems[v]+'</button>').join('');
+}
+async function pick(i){
+  if(busy)return;
+  cursor=i;guide=[];
+  if(selected===i){selected=-1;draw('Selection cleared.');return}
+  if(selected<0||!adjacent(selected,i)){selected=i;tone(523,784);draw('Pick a neighboring gem.');return}
+  const a=selected;selected=-1;swap(a,i);let hits=matches();
+  if(!hits.size){swap(a,i);tone(247,165);draw('No match. Try again!');return}
+  busy=true;moves--;let chain=0,total=0;
+  while(hits.size){
+    const gain=10*hits.size*++chain;score+=gain;total+=gain;
+    tone(...(chain===1?[659,988,1319]:[784,988,1175,1568]));
+    draw('Chain ×'+chain+'  +'+gain,hits);
+    await new Promise(resolve=>setTimeout(resolve,235));
+    drop(hits);hits=matches();
+  }
+  busy=false;
+  if(!moves){playing=false;finish();return}
+  if(!hint().length){fresh();draw('No swaps left. Board refreshed.')}else draw('+'+total+' points · Chain ×'+chain);
+}
+function finish(){
+  if(scores.length===10&&score<=scores[9].score){tone(784,659,523,392);ranking(true);return}
+  screen='initials';tone(523,659,784,1047,784,1319);
+  app.innerHTML='<b>★ NEW HIGH SCORE ★</b><h1>'+score+'</h1><form><label>ENTER THREE INITIALS<br><br><input aria-label="Initials" maxlength="3" autocomplete="off" placeholder="AAA" pattern="[A-Za-z]{3}" required></label><p><button>Save</button> <button type="button" data-action="skip">Skip</button></p></form>';
+  app.querySelector('input').focus();
+}
+function record(tag){
+  scores.push({score,tag});scores.sort((a,b)=>b.score-a.score);scores=scores.slice(0,10);save('scores',scores);ranking(true);
+}
+function ranking(final){
+  const back=screen==='game'?'resume':'menu';screen='scores';
+  app.innerHTML='<h2>★ HIGH SCORES ★</h2>'+(final?'<b>Final score '+score+'</b>':'')+'<table>'+scores.map((s,i)=>'<tr><td>'+(i+1)+'</td><td>'+s.tag+'</td><td>'+s.score+'</td></tr>').join('')+'</table><p>'+(!scores.length?'Finish a round to claim first!':stored?'Saved in this browser':'Session only · storage blocked')+'</p><button data-action="'+back+'">BACK</button>';
+}
+function action(k){
+  if(k==='menu')menu();
+  if(k==='resume')game();
+  if(k==='scores')ranking(false);
+  if(k==='skip')record('---');
+  if(k==='hint'){selected=-1;guide=hint();cursor=guide[0];draw('Swap the two outlined gems.')}
+}
+app.onsubmit=e=>{e.preventDefault();if(screen==='initials')record(app.querySelector('input').value.toUpperCase())};
+app.onclick=e=>{
+  const b=e.target.closest('button');if(!b||busy)return;
+  if(b.dataset.cell!==undefined)pick(+b.dataset.cell);
+  else if(b.dataset.option!==undefined){index=+b.dataset.option;actions[index][1]()}
+  else if(b.dataset.action)action(b.dataset.action);
+};
+document.onkeydown=e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey)return;
+  const k=e.key.toLowerCase();
+  if(screen==='initials'){if(k==='escape')record('---');return}
+  if(k==='Tab')return;
+  if((k==='enter'||k===' ')&&document.activeElement.matches('button:focus-visible')&&!document.activeElement.hasAttribute('data-cell'))return;
+  if(!['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d','h','t','m','escape','enter',' '].includes(k))return;
+  e.preventDefault();if(busy)return;
+  if(screen==='menu'){
+    if(['w','arrowup','s','arrowdown'].includes(k)){tone(660);menu((index+(['w','arrowup'].includes(k)?-1:1)+actions.length)%actions.length)}
+    else if(k==='enter'||k===' ')actions[index][1]();
+    else if(k==='t')ranking(false);
+  }else if(screen==='game'){
+    const d={arrowup:-8,w:-8,arrowdown:8,s:8,arrowleft:-1,a:-1,arrowright:1,d:1}[k];
+    if(d&&cursor+d>=0&&cursor+d<64&&adjacent(cursor,cursor+d)){cursor+=d;draw()}
+    if(k===' '||k==='enter')pick(cursor);
+    if(k==='escape'){selected=-1;guide=[];draw('Selection cleared.')}
+    if(k==='h')action('hint');if(k==='m')menu();if(k==='t')ranking(false);
+  }else if(['escape','enter',' ','t'].includes(k))app.querySelector('button').click();
+};
+menu();
+</script>
+</html>

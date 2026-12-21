@@ -1,6 +1,6 @@
 # 💎 Gem Drift
 
-[Download Gem Drift on itch.io](https://foundryworks.itch.io/gem-drift) · [Read the Gem Drift story on Foundry Log](https://foundrylog.blogspot.com/2026/12/gem-drift-little-arcade-game-that.html)
+[Play Gem Drift in your browser on itch.io](https://foundryworks.itch.io/gem-drift) · [Read the Gem Drift story on Foundry Log](https://foundrylog.blogspot.com/2026/12/gem-drift-little-arcade-game-that.html)
 
 You opened a terminal to get some work done. Unfortunately, there are now 64 gems in it.
 
@@ -17,7 +17,13 @@ On the third row, slide the heart in column five one space to the right. The las
 
 </details>
 
-## Play
+## Play in your browser
+
+[Launch Gem Drift on itch.io](https://foundryworks.itch.io/gem-drift) and select **New Game**. Click or tap two neighboring gems, or use the arrow keys and Space. Use **Menu** to pause. Browser scores and sound settings are local to that browser and separate from your terminal scores. Blocking storage can limit them to the current session.
+
+For offline browser play, open [web/index.html](web/index.html) from a local copy. The same file runs on itch.io without a build step or external assets.
+
+## Play in a terminal
 
 Grab [the ZIP](https://github.com/Foundry-Computing/gem-drift/archive/refs/heads/main.zip) and unzip it, or clone the repo. All you need is Python 3.8+ and a color terminal that displays Unicode. No pip installs.
 
