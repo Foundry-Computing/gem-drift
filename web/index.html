@@ -33,6 +33,15 @@ td{padding:0}table{margin:.3em auto}
   0%,24%,25.4%,62%,63.4%,95%,96.4%,100%{transform:scaleY(1)}
   24.5%,24.9%,62.5%,62.9%,95.5%,95.9%{transform:scaleY(.27)}
 }
+#dossier{background:#0c1430;border:1px solid #465684;border-top:3px solid #64edff;padding:1em}
+#dossier h2{margin:0 0 .4em;color:#64edff;letter-spacing:.08em}
+#fileText{height:60dvh;overflow:auto;text-align:left;padding:0 1em;line-height:1.55;font-weight:400;scrollbar-color:#64edff #141f3e}
+#fileText h3{color:#ffdf62;margin:1em 0 .3em}
+#fileText h3:first-child{margin-top:0}
+#fileText p{margin:.65em 0}
+#dossier button{margin-top:.7em;width:100%}
+@media(max-height:550px){nav button{padding:.35em}nav{margin:.55em auto;gap:.3em}}
+@media(max-height:380px){nav{grid-template-columns:1fr 1fr;width:96%}#fileText{height:48dvh}}
 </style>
 <main id="app"></main>
 <script>
@@ -129,9 +138,110 @@ function drop(hits){
     for(;dest>=0;dest-=8)board[dest]=randomGem();
   }
 }
+// Keep the complete file inside the offline itch.io build.
+const story = `### Project QUACK
+
+Foundry Research Division • Classified • 1994
+
+Before there was Gem Drift, there was an experiment.
+
+Deep beneath an abandoned electronics manufacturing facility, a small team of Foundry engineers discovered a strange crystalline material capable of storing extraordinary amounts of energy.
+
+They called it Drift Crystal.
+
+When three identical crystals came into contact, they released their stored energy. Sometimes that reaction triggered another. And another.
+
+The engineers called these events cascades.
+
+Unfortunately, nobody could predict them.
+
+### The accidental volunteer
+
+On a particularly uneventful Tuesday afternoon, a junior engineer placed a small yellow rubber duck inside the experimental containment chamber while debugging the crystal alignment software.
+
+His name was Facet.
+
+The engineer went to get coffee.
+
+He forgot about the duck.
+
+At precisely 3:17 PM, the laboratory experienced the largest recorded cascade in its history.
+
+When the smoke cleared, the computers were destroyed, the containment chamber was missing a door, and the rubber duck was staring angrily at the engineering team.
+
+He was alive.
+
+And he was exceptionally good at matching gemstones.
+
+### Project QUACK equipment
+
+Quantum Utility for Advanced Crystal Kinetics
+
+Determined to understand what had happened, Foundry’s researchers developed a specialized containment and crystal manipulation system for Facet.
+
+- Neural Interface Helmet — Processes crystal patterns faster than conventional computers.
+- Crimson Optical Visor — Protects his eyes from cascade radiation and identifies matching gemstones.
+- Cyan Focus Crystal — Channels the energy that originally brought him to life.
+- Triple Extraction Claws — Designed to extract unstable crystals from the containment grid.
+- Energy Regulation Harness — Prevents excessive cascade energy from overloading his tiny rubber body.
+- Pink Heart — An original factory marking. Facet refuses to have it removed.
+
+As for the hair, nobody knows where that came from.
+
+The research team has stopped asking.
+
+### The escape
+
+After six months of testing, Facet discovered that the laboratory’s security system was powered by three identical red crystals.
+
+This was a significant design oversight.
+
+He escaped eleven seconds later.
+
+### The Gem Drift Protocol
+
+Today, Facet operates independently, traveling between unstable crystal fields and preventing catastrophic chain reactions.
+
+His equipment can sustain exactly 30 crystal manipulations before requiring a recharge.
+
+That’s where you come in.
+
+You’re his remote operator. You identify matches, coordinate extractions and help him stabilize the crystal field.
+
+Every successful cascade generates energy. Every high score earns his respect.
+
+And every time you ask for a hint, he quietly questions your qualifications.
+
+### Classified personnel record
+
+- Name — Facet
+- Designation — Q-01
+- Species — Rubber duck, technically
+- Height — 3.5 inches
+- Weight — Classified
+- Temperament — Irritable but loyal
+- Favorite gemstone — Diamond
+- Known weaknesses — Magnets, bubble baths and low battery warnings
+- Current status — At large
+- Threat level — Considerable for his size
+
+“They gave me three claws and thirty moves. That's twenty-seven more moves than I need.”
+— Facet`;
+function files(){
+  screen='files';
+  app.innerHTML='<section id="dossier"><h2>THE FACET FILES</h2><small>↓ SCROLL TO READ ↓</small><article id="fileText" tabindex="0" aria-label="Project QUACK"></article><button data-action="closeFiles">BACK TO MENU</button></section>';
+  const reader=document.getElementById('fileText');
+  for(const line of story.split('\n')){
+    if(!line)continue;
+    const part=document.createElement(line.startsWith('### ')?'h3':'p');
+    part.textContent=line.replace(/^### /,'');
+    reader.append(part);
+  }
+  reader.focus({preventScroll:true});
+}
 function menu(at=0){
   screen='menu';index=at;
-  actions=[['NEW GAME',start],['HIGH SCORES',()=>ranking(false)],['SOUND: '+(sound?'ON':'OFF'),()=>{sound=!sound;save('sound',sound);tone(523,784);menu(index)}],['HOW TO PLAY',help]];
+  actions=[['NEW GAME',start],['HIGH SCORES',()=>ranking(false)],['SOUND: '+(sound?'ON':'OFF'),()=>{sound=!sound;save('sound',sound);tone(523,784);menu(index)}],['HOW TO PLAY',help],['THE FACET FILES',files]];
   if(playing)actions.unshift(['RESUME',()=>game()]);
   app.innerHTML='<small>◆ FOUNDRY COMPUTING ◆</small><h1>GEM DRIFT</h1><div id="strip">'+gems.slice(0,3).join('')+facet+gems.slice(3).join('')+'</div><b>★  FACET’S ARCADE  ★</b><nav>'+actions.map(([label],i)=>'<button data-option="'+i+'" class="'+(i===index?'active':'')+'">'+label+'</button>').join('')+'</nav><small>30 MOVES · NO TIMER</small>';
 }
@@ -193,7 +303,8 @@ function action(k){
 app.onsubmit=e=>{e.preventDefault();if(screen==='initials')record(app.querySelector('input').value.toUpperCase())};
 app.onclick=e=>{
   const b=e.target.closest('button');if(!b||busy)return;
-  if(b.dataset.cell!==undefined)pick(+b.dataset.cell);
+  if(b.dataset.action==='closeFiles')menu(index);
+  else if(b.dataset.cell!==undefined)pick(+b.dataset.cell);
   else if(b.dataset.option!==undefined){index=+b.dataset.option;actions[index][1]()}
   else if(b.dataset.action)action(b.dataset.action);
 };
@@ -201,7 +312,12 @@ document.onkeydown=e=>{
   if(e.altKey||e.ctrlKey||e.metaKey)return;
   const k=e.key.toLowerCase();
   if(screen==='initials'){if(k==='escape')record('---');return}
-  if(k==='Tab')return;
+  if(screen==='files'){
+    // Leave arrows, Page Down, Space and touch scrolling to the browser.
+    if(k==='escape'||k==='m'){e.preventDefault();menu(index)}
+    return;
+  }
+  if(k==='tab')return;
   if((k==='enter'||k===' ')&&document.activeElement.matches('button:focus-visible')&&!document.activeElement.hasAttribute('data-cell'))return;
   if(!['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d','h','t','m','escape','enter',' '].includes(k))return;
   e.preventDefault();if(busy)return;

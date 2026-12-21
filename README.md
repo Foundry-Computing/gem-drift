@@ -96,6 +96,8 @@ Listen for the rising notes when a match turns into a cascade and the little vic
 
 Windows uses its built-in audio support. Linux uses the first available player in this list — `paplay`, `aplay`, `pw-play`, or `ffplay`. WSL can use Windows PowerShell when none are installed. Without a working audio player the game still runs silently.
 
+Choose **THE FACET FILES** on the title screen to read the story below. During a round, press **M** first. Scroll in the browser or use the arrow keys in the terminal. Press **Esc** to return, then choose **Resume** to continue playing.
+
 ## The Facet Files
 
 ### Project QUACK

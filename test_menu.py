@@ -19,13 +19,21 @@ class MenuTests(unittest.TestCase):
         self.assertNotEqual(frames[0], list(GemDrift.facet_rows(0, True)))
 
     def test_scores_and_quit_without_starting(self, output):
-        with patch.object(GemDrift, "key", side_effect="s\r\x1bss\r"), \
+        with patch.object(GemDrift, "key", side_effect="s\r\x1bsss\r"), \
                 patch.object(GemDrift, "high_scores", return_value=[]) as scores, \
                 patch.object(GemDrift, "fresh") as fresh:
             GemDrift.play()
             scores.assert_called_once_with()
             fresh.assert_not_called()
             self.assertIn("TOP 10", output.call_args_list[2].args[0])
+
+    def test_files_during_round(self, output):
+        with patch.object(GemDrift, "key", side_effect="\rdmssss\r"+"d"*30+"\x1bwwww\rq"):
+            GemDrift.play()
+        frames = [call.args[0] for call in output.call_args_list]
+        self.assertTrue(any("Project QUACK" in frame for frame in frames))
+        self.assertTrue(any("twenty-seven" in frame for frame in frames))
+        self.assertEqual(frames[2], frames[-1])
 
     def test_resume_preserves_board(self, output):
         with patch.object(GemDrift, "key", side_effect="\rdm q"):

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Gem Drift. Run python3 GemDrift.py on Linux or Play.cmd on Windows."""
 import os
+import shutil
+import textwrap
 from arcade_sound import ArcadeSound
 import sqlite3
 from pathlib import Path
@@ -187,6 +189,120 @@ def facet_rows(offset=0, blink=False):
         yield line + RESET
 
 
+# Embed the README story so the two-file terminal distribution works offline.
+FACET_FILES = """### Project QUACK
+
+Foundry Research Division • Classified • 1994
+
+Before there was Gem Drift, there was an experiment.
+
+Deep beneath an abandoned electronics manufacturing facility, a small team of Foundry engineers discovered a strange crystalline material capable of storing extraordinary amounts of energy.
+
+They called it Drift Crystal.
+
+When three identical crystals came into contact, they released their stored energy. Sometimes that reaction triggered another. And another.
+
+The engineers called these events cascades.
+
+Unfortunately, nobody could predict them.
+
+### The accidental volunteer
+
+On a particularly uneventful Tuesday afternoon, a junior engineer placed a small yellow rubber duck inside the experimental containment chamber while debugging the crystal alignment software.
+
+His name was Facet.
+
+The engineer went to get coffee.
+
+He forgot about the duck.
+
+At precisely 3:17 PM, the laboratory experienced the largest recorded cascade in its history.
+
+When the smoke cleared, the computers were destroyed, the containment chamber was missing a door, and the rubber duck was staring angrily at the engineering team.
+
+He was alive.
+
+And he was exceptionally good at matching gemstones.
+
+### Project QUACK equipment
+
+Quantum Utility for Advanced Crystal Kinetics
+
+Determined to understand what had happened, Foundry’s researchers developed a specialized containment and crystal manipulation system for Facet.
+
+- Neural Interface Helmet — Processes crystal patterns faster than conventional computers.
+- Crimson Optical Visor — Protects his eyes from cascade radiation and identifies matching gemstones.
+- Cyan Focus Crystal — Channels the energy that originally brought him to life.
+- Triple Extraction Claws — Designed to extract unstable crystals from the containment grid.
+- Energy Regulation Harness — Prevents excessive cascade energy from overloading his tiny rubber body.
+- Pink Heart — An original factory marking. Facet refuses to have it removed.
+
+As for the hair, nobody knows where that came from.
+
+The research team has stopped asking.
+
+### The escape
+
+After six months of testing, Facet discovered that the laboratory’s security system was powered by three identical red crystals.
+
+This was a significant design oversight.
+
+He escaped eleven seconds later.
+
+### The Gem Drift Protocol
+
+Today, Facet operates independently, traveling between unstable crystal fields and preventing catastrophic chain reactions.
+
+His equipment can sustain exactly 30 crystal manipulations before requiring a recharge.
+
+That’s where you come in.
+
+You’re his remote operator. You identify matches, coordinate extractions and help him stabilize the crystal field.
+
+Every successful cascade generates energy. Every high score earns his respect.
+
+And every time you ask for a hint, he quietly questions your qualifications.
+
+### Classified personnel record
+
+- Name — Facet
+- Designation — Q-01
+- Species — Rubber duck, technically
+- Height — 3.5 inches
+- Weight — Classified
+- Temperament — Irritable but loyal
+- Favorite gemstone — Diamond
+- Known weaknesses — Magnets, bubble baths and low battery warnings
+- Current status — At large
+- Threat level — Considerable for his size
+
+“They gave me three claws and thirty moves. That's twenty-seven more moves than I need.”
+— Facet"""
+
+
+def read_files():
+    offset = 0
+    while True:
+        cols, rows = shutil.get_terminal_size()
+        width = max(12, min(cols - 3, 70))
+        height = max(1, rows - 5)
+        lines = []
+        for line in FACET_FILES.splitlines():
+            lines.extend(textwrap.wrap(line.replace("### ", ""), width) or [""])
+        end = max(0, len(lines) - height)
+        offset = min(end, max(0, offset))
+        page = [f"{ESC}96m THE FACET FILES  {offset+1}-{offset+height}/{len(lines)}{RESET}", ""]
+        for line in lines[offset:offset+height]:
+            page.append(" " + (f"{ESC}93m{line}{RESET}" if line.startswith("Project QUACK") else line))
+        page += ["", " ↑↓ Scroll  ←→ Page  Esc Menu"]
+        print(ESC+"H"+(ESC+"K\n").join(page)+ESC+"J", end="", flush=True)
+        k = key()
+        if k in ("q", "m", "\x1b"):
+            return
+        offset += {"w": -1, "s": 1, "a": -height, "d": height,
+                   " ": height, "\r": height}.get(k, 0)
+
+
 def draw_title(options, choice, warning, pose):
     # Five rows of pixel lettering fit the same terminal width as the board.
     logo = [
@@ -203,9 +319,9 @@ def draw_title(options, choice, warning, pose):
     for index, row in enumerate(facet_rows(*pose)):
         label = options[index] if index < len(options) else ''
         if index == choice:
-            label = f"{ESC}30;103m ▶ {label:<13} ◆ {RESET}"
+            label = f"{ESC}30;103m ▶ {label:<15} ◆ {RESET}"
         else:
-            label = f"   {label:<16}"
+            label = f"   {label:<18}"
         lines.append(f"  {label}  {row}")
     lines += ["                         FACET", "      ↑ ↓  Move    Enter  Select", "      T  Scores    Q  Quit"]
     if warning:
@@ -285,7 +401,7 @@ def play():
     while True:
         if title and not viewing:
             audio = "SOUND: ON" if sound.enabled else "SOUND: OFF"
-            options = ["NEW GAME", "HIGH SCORES", audio, "QUIT"]
+            options = ["NEW GAME", "HIGH SCORES", audio, "THE FACET FILES", "QUIT"]
             if board is not None and moves:
                 options.insert(0, "RESUME")
             # Only wake periodically on the title screen. Gameplay stays blocking.
@@ -308,6 +424,9 @@ def play():
                 continue
             if k in (" ", "\r"):
                 action = options[choice]
+                if action == "THE FACET FILES":
+                    read_files()
+                    continue
                 if action == audio:
                     sound.toggle()
                     continue
