@@ -23,6 +23,16 @@ h1{margin:.12em 0}nav{margin:.5em auto;gap:.25em}#strip{max-width:40dvh;margin:.
 td{padding:0}table{margin:.3em auto}
 }
 #strip{align-items:center;gap:1.5%;margin:.45em auto}#strip svg{width:10%}#strip svg.facet{width:27%;max-height:16dvh}
+/* Animate just the duck, leaving the six gems and menu targets stationary. */
+@media (prefers-reduced-motion: no-preference){
+  .facet{animation:bob 2.6s ease-in-out infinite}
+  .facet .eye{transform-origin:12px 12px;animation:blink 13s linear infinite}
+}
+@keyframes bob{0%,100%{transform:translateY(3%)}50%{transform:translateY(-4%)}}
+@keyframes blink{
+  0%,24%,25.4%,62%,63.4%,95%,96.4%,100%{transform:scaleY(1)}
+  24.5%,24.9%,62.5%,62.9%,95.5%,95.9%{transform:scaleY(.27)}
+}
 </style>
 <main id="app"></main>
 <script>
@@ -43,8 +53,8 @@ const facetRows = [
 ' #v###ccccc######vp#',
 ' #vvvvvcccvvvvvvvpp#',
 '  ######c##########',
-'   #yyyyyyy##yyyy#',
-'  #ooooyyyy##yyyy#',
+'   #yyyyyyyyyyyyy#',
+'  #ooooyyyyyyyyyy#',
 ' #ooooooyyyyyyyyy#      ##',
 '#ooooooooyyyyyyy#      #y#',
 '#rrrrrrrrr#yyyyy#######yy#',
@@ -60,7 +70,8 @@ const facetRows = [
 '         ###########'
 ];
 const ink={'#':'#050714',y:'#ffed29',a:'#ffb916',v:'#ae54ff',p:'#6722cc',c:'#32edff',w:'#fff',o:'#ff902b',r:'#f0550b',h:'#ff407a'};
-const facet='<svg class="facet" role="img" aria-label="Facet the arcade duck" viewBox="0 0 26 25" shape-rendering="crispEdges">'+facetRows.map((row,y)=>[...row].map((key,x)=>key===' '?'':'<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+ink[key]+'"/>').join('')).join('')+'</svg>';
+const eye='<rect class="eye" x="11" y="10" width="2" height="2" fill="#050714"/>';
+const facet='<svg class="facet" role="img" aria-label="Facet the arcade duck" viewBox="0 0 26 25" shape-rendering="crispEdges">'+facetRows.map((row,y)=>[...row].map((key,x)=>key===' '?'':'<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+ink[key]+'"/>').join('')).join('')+eye+'</svg>';
 let screen='menu',playing=false,board=[],score=0,moves=30,cursor=27,selected=-1,guide=[],busy=false,index=0,actions=[],audio,stored=true;
 function load(k,fallback){
   try{return JSON.parse(localStorage.getItem('gemdrift.'+k))??fallback}catch{stored=false;return fallback}

@@ -8,6 +8,16 @@ import GemDrift
 @patch("GemDrift.ArcadeSound.play", new=lambda self, name: None)
 @patch("builtins.print")
 class MenuTests(unittest.TestCase):
+    def test_facet_animation(self, output):
+        poses = [GemDrift.facet_pose(t) for t in (0, .7, 1.4, 2, 2.7)]
+        self.assertEqual([pose[0] for pose in poses], [0, 1, 2, 1, 0])
+        self.assertTrue(GemDrift.facet_pose(3.2)[1])
+        self.assertFalse(GemDrift.facet_pose(3.5)[1])
+        frames = [list(GemDrift.facet_rows(*pose)) for pose in poses]
+        self.assertEqual(frames[0], frames[-1])
+        self.assertTrue(all(len(frame) == 7 for frame in frames))
+        self.assertNotEqual(frames[0], list(GemDrift.facet_rows(0, True)))
+
     def test_scores_and_quit_without_starting(self, output):
         with patch.object(GemDrift, "key", side_effect="s\r\x1bss\r"), \
                 patch.object(GemDrift, "high_scores", return_value=[]) as scores, \

@@ -70,10 +70,12 @@ def drop(board, hits):
         board[col::N] = random.choices(range(len(GEMS)), k=N-len(kept)) + kept
 
 
-def key(typing=False):
+def key(typing=False, timeout=None):
     if os.name != "nt":
         import select
         fd = sys.stdin.fileno()
+        if timeout is not None and not select.select([fd], [], [], timeout)[0]:
+            return None
         # Read bytes directly so buffering cannot hide the rest of an arrow key.
         def read_byte():
             value = os.read(fd, 1)
@@ -90,6 +92,13 @@ def key(typing=False):
         return "\r" if k == "\n" else k.lower()
 
     import msvcrt
+    if timeout is not None:
+        deadline = time.monotonic() + timeout
+        while not msvcrt.kbhit():
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return None
+            time.sleep(min(.01, remaining))
     k = msvcrt.getwch()
     if k in ("\x00", "\xe0"):
         arrow = msvcrt.getwch()
@@ -143,7 +152,14 @@ def high_scores(points=None, initials="---"):
                              ORDER BY points DESC, id LIMIT 10""").fetchall()
 
 
-def facet_rows():
+def facet_pose(seconds):
+    # One half-cell per step. Stagger blinks independently of the bob.
+    height = (0, 1, 2, 1)[int(seconds / .65) % 4]
+    blink = any(start <= seconds % 13 < start + .16 for start in (3.12, 8.06, 12.35))
+    return height, blink
+
+
+def facet_rows(offset=0, blink=False):
     # A half block carries two sprite pixels without needing a special font.
     colors = dict(y=226, v=129, c=51, o=208, h=197, a=214, k=16)
     pixels = [
@@ -154,6 +170,10 @@ def facet_rows():
         '   yyyyhyhyy ', '   yyyyhhhyy ',
         '    yyyyhyy  ', '     aaaaa   ',
     ]
+    if blink:
+        pixels[4] = '  yykkky     '
+    # A fixed frame protects the menu and name from moving with the duck.
+    pixels = [' ' * 13] * offset + pixels + [' ' * 13] * (2 - offset)
     for top, bottom in zip(pixels[::2], pixels[1::2]):
         line = ''
         for a, b in zip(top, bottom):
@@ -167,7 +187,7 @@ def facet_rows():
         yield line + RESET
 
 
-def draw_title(options, choice, warning):
+def draw_title(options, choice, warning, pose):
     # Five rows of pixel lettering fit the same terminal width as the board.
     logo = [
         "███ ███ █   █   ██  ██  ███ ███ ███",
@@ -179,8 +199,8 @@ def draw_title(options, choice, warning):
     lines = ["       ◆  FOUNDRY COMPUTING  ◆", ""]
     for color, row in zip((51, 45, 81, 141, 213), logo):
         lines.append(f"  {ESC}1;38;5;{color}m{row}{RESET}")
-    lines += ["", "      \033[93m★   F R E E   P L A Y   ★" + RESET, ""]
-    for index, row in enumerate(facet_rows()):
+    lines += ["", "      \033[93m★   F R E E   P L A Y   ★" + RESET]
+    for index, row in enumerate(facet_rows(*pose)):
         label = options[index] if index < len(options) else ''
         if index == choice:
             label = f"{ESC}30;103m ▶ {label:<13} ◆ {RESET}"
@@ -197,6 +217,7 @@ def play():
     sound = ArcadeSound()
     board = None
     title, choice = True, 0
+    animation_start = time.monotonic()
     cursor, selected, score, moves = 27, None, 0, 30
     guide = ()
     note = "Line up 3 or more across or down."
@@ -267,10 +288,19 @@ def play():
             options = ["NEW GAME", "HIGH SCORES", audio, "QUIT"]
             if board is not None and moves:
                 options.insert(0, "RESUME")
-            draw_title(options, choice, sound.warning)
+            # Only wake periodically on the title screen. Gameplay stays blocking.
+            previous = None
+            while True:
+                pose = facet_pose(time.monotonic() - animation_start)
+                if pose != previous:
+                    draw_title(options, choice, sound.warning, pose)
+                    previous = pose
+                k = key(timeout=.05)
+                if k is not None:
+                    break
         else:
             draw()
-        k = key()
+            k = key()
         if title and not viewing:
             if k in ("w", "s"):
                 sound.play("menu")
