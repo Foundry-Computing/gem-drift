@@ -1,6 +1,6 @@
 # 💎 Gem Drift
 
-[Read the Gem Drift story on Foundry Log](https://foundrylog.blogspot.com/2026/12/gem-drift-little-arcade-game-that.html)
+[Download Gem Drift on itch.io](https://foundryworks.itch.io/gem-drift) · [Read the Gem Drift story on Foundry Log](https://foundrylog.blogspot.com/2026/12/gem-drift-little-arcade-game-that.html)
 
 You opened a terminal to get some work done. Unfortunately, there are now 64 gems in it.
 
